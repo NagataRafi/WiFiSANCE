@@ -9,21 +9,23 @@ Dokumen ini merangkum roadmap tiga minggu yang sesuai dengan PRD. Status menggun
 | Identifikasi tipe/varian ESP32 TX dan RX | In Progress | Verifikasi hardware dasar | Model board dan kapasitas komunikasi tercatat |
 | Pemilihan toolchain dan konfigurasi firmware | In Progress | Toolchain yang akan dipakai disetujui tim | Toolchain ditulis di dokumentasi dan status siap diuji |
 | Menjalankan TX dan RX | Not Started | Komunikasi dasar berhasil | Data log/status komunikasi tersedia |
-| Proof of concept CSI | Not Started | CSI dapat diambil dari receiver | File/log CSI dapat dibaca dan didokumentasikan |
+| Proof of concept CSI | Completed | Satu capture CSI tersedia untuk pemeriksaan | File capture yang diberikan berisi 5.030 sampel dan dapat diparse; pengulangan capture dan konfigurasi firmware belum diverifikasi |
 | Audit repository referensi | In Progress | Repository yang relevan dicatat | Daftar repository, modul, lisensi, dan catatan ketersediaan terdokumentasi |
-| Simpan contoh data mentah dan format awal | Not Started | Format awal raw data dibuat | Data mentah tersimpan beserta metadata dasar |
+| Simpan contoh data mentah dan format awal | In Progress | Sampel mentah dipisah dari metadata dan nilai CSI | Sampel dan tabel terstruktur tersedia; semantik payload, timestamp, dan pemetaan CSI masih perlu validasi firmware |
 
 ### Milestone Minggu 1
 
 - Verifikasi dua ESP32 sebagai komponen inti sistem.
 - Dokumen toolchain awal dan konfigurasi komunikasi jenis `TBD` bila belum tersedia.
-- CSI berhasil dihasilkan dan dijaga agar tidak dipaksakan sebelum validasi.
+- Satu capture CSI tersedia dan berhasil diparse; reproduksibilitas capture dan format firmware masih perlu diuji.
 
 ### Acceptance Criteria Minggu 1
 
 - Receiver mampu menghasilkan log atau file CSI yang dapat dibaca.
 - Struktur data mentah tercatat dan dipisahkan dari hasil preprocessing.
 - Status hardware dan keterbatasan terdokumentasi secara jujur.
+
+Catatan progres: audit satu file capture ESP32 menemukan 5.030 baris berurutan dan 128 integer CSI per baris. Bukti satu capture ini tidak membuktikan stabilitas lintas sesi, pemetaan subcarrier, ataupun format kompleks CSI.
 
 ## Minggu 2: DSP, Dataset, dan AI Model
 

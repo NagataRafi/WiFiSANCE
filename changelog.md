@@ -24,10 +24,12 @@
 - Final WiCount dataset validation notebook and report, including original-row-order timestamp/sequence audit, non-destructive feature reduction recommendations, group-split feasibility, preprocessing leakage review, and generated validation plots; no ML training.
 - Limited WiCount ML baseline experiment with 13 recording-level holdout folds for classes 1 and 2, comparing full and frozen compact features across Logistic Regression, Random Forest, and RBF-SVM; OOF metrics and error artifacts generated.
 - Added pinned scikit-learn 1.9.1 to analysis requirements for the requested baseline classifiers, plus experiment documentation and roadmap status updates; no ESP32, backend, or mobile implementation.
+- Added a reusable parser and executed notebook for the supplied ESP32 CSI capture; produced separated metadata/CSI tables, timestamp/sequence/RSSI/CSI quality summaries, candidate-pair diagnostics, and plots. The source CSV hash was unchanged; no CSI layout or subcarrier mapping was inferred and no ML training was performed.
+- Added a focused standard-library unit test for unquoted CSI-tail parsing, preserving zero values, and flagging malformed CSI rows.
 
 ### Planned
 
-- CSI acquisition proof of concept.
+- Repeatable CSI acquisition and hardware format verification.
 - WiFiSENSE-specific ESP32 data collection and ground-truth labeling workflow.
 - ML baseline and evaluation.
 - Backend/API and mobile presentation layer.
