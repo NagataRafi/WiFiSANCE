@@ -28,6 +28,7 @@ secrets/
 
 # Datasets and large raw data
 *.csv
+!data/dataset_manifest.csv
 *.log
 *.bin
 *.dat

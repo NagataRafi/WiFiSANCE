@@ -35,7 +35,7 @@ Catatan progres: audit satu file capture ESP32 menemukan 5.030 baris berurutan d
 | Validasi data | Completed | Data tidak valid teridentifikasi | Pencatatan error dan anomaly tersedia untuk seluruh 15 rekaman |
 | Preprocessing dan filtering | Completed | Data bersih siap diproses | Parameter preprocessing dan filter terdokumentasi; filter raw, moving average, EMA, median, Savitzky-Golay dibandingkan |
 | Ekstraksi fitur | Completed | Fitur CSI berhasil dibuat | Fitur statistik dan temporal disimpan untuk berbagai ukuran window dan disertai validasi jumlah fitur |
-| Pengumpulan dataset berlabel | Not Started | Dataset ground truth tersedia | Setiap sesi mencatat jumlah orang aktual, waktu, dan konfigurasi |
+| Pengumpulan dataset berlabel | In Progress | Sesi capture ESP32 tersedia dan sedang divalidasi | 15 CSV terinventarisasi; metadata okupansi masih mismatch pada 11 sesi berlabel dan butuh konfirmasi operator |
 | Integrasi dan audit dataset referensi WiCount | Completed | Dataset publik tersedia untuk eksplorasi awal | Arsip LFS terverifikasi, schema/label/keterbatasan dicatat; bukan pengganti dataset ESP32 WiFiSENSE |
 | Visualisasi CSI awal dari WiCount | Completed | Notebook eksplorasi dapat dijalankan | Notebook menggunakan CSV asli untuk 2D dan 3D; gambar output tersimpan |
 | Analisis mendalam seluruh rekaman WiCount | Completed | Statistik sesi/kelas dan kualitas CSI terdokumentasi | Seluruh 15 CSV dianalisis, visualisasi lintas sesi dibuat, risiko leakage dicatat; tanpa training model |

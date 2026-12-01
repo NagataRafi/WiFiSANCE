@@ -26,6 +26,7 @@
 - Added pinned scikit-learn 1.9.1 to analysis requirements for the requested baseline classifiers, plus experiment documentation and roadmap status updates; no ESP32, backend, or mobile implementation.
 - Added a reusable parser and executed notebook for the supplied ESP32 CSI capture; produced separated metadata/CSI tables, timestamp/sequence/RSSI/CSI quality summaries, candidate-pair diagnostics, and plots. The source CSV hash was unchanged; no CSI layout or subcarrier mapping was inferred and no ML training was performed.
 - Added a focused standard-library unit test for unquoted CSI-tail parsing, preserving zero values, and flagging malformed CSI rows.
+- Added a Pandas-validated manifest and summary for 15 ESP32-C6 capture sessions, recording folder-label mismatches, unknown/dynamic labels, and data-quality metrics; raw CSV and XLSX files were not added.
 
 ### Planned
 
