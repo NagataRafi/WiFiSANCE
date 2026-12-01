@@ -27,6 +27,7 @@
 - Added a reusable parser and executed notebook for the supplied ESP32 CSI capture; produced separated metadata/CSI tables, timestamp/sequence/RSSI/CSI quality summaries, candidate-pair diagnostics, and plots. The source CSV hash was unchanged; no CSI layout or subcarrier mapping was inferred and no ML training was performed.
 - Added a focused standard-library unit test for unquoted CSI-tail parsing, preserving zero values, and flagging malformed CSI rows.
 - Added a Pandas-validated manifest and summary for 15 ESP32-C6 capture sessions, recording folder-label mismatches, unknown/dynamic labels, and data-quality metrics; raw CSV and XLSX files were not added.
+- Recomputed the ESP32 dataset manifest and summary from all 15 raw CSI sessions, adding training eligibility and exclusions for the initial test session and dynamic-label scenarios; raw capture files were unchanged.
 
 ### Planned
 
