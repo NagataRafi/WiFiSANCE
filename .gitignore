@@ -43,6 +43,10 @@ secrets/
 # Large raw and processed data directories
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/**/
+data/raw/**/*
+!data/raw/**/
+!data/raw/**/capture_metadata.json
 
 data/processed/*
 !data/processed/.gitkeep
