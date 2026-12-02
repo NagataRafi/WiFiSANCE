@@ -1,0 +1,27 @@
+# Build dan cache Gradle/Android Studio
+*.iml
+.gradle/
+.kotlin/
+.idea/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+
+# Konfigurasi lokal (sdk.dir, SUPABASE_URL, SUPABASE_ANON_KEY)
+local.properties
+
+# Kredensial dan file signing
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+*.pem
+*.key
+
+# Hasil build aplikasi
+*.apk
+*.aab

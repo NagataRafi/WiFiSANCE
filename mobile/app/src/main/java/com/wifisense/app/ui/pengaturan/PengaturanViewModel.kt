@@ -1,0 +1,60 @@
+package com.wifisense.app.ui.pengaturan
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wifisense.app.data.DeteksiRepository
+import com.wifisense.app.ui.UiState
+import com.wifisense.app.ui.pesanUntukPengguna
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+
+enum class StatusKoneksi { MEMERIKSA, TERHUBUNG, MODE_DEMO, TERPUTUS }
+
+data class InfoPerangkat(val idEsp32: String, val waktuTerakhir: Instant)
+
+data class PengaturanUiState(
+    val status: StatusKoneksi = StatusKoneksi.MEMERIKSA,
+    val perangkat: UiState<InfoPerangkat> = UiState.Memuat,
+    val sedangTes: Boolean = false,
+    /** Hasil tes terakhir untuk ditampilkan di bawah tombol, `null` jika belum pernah dites. */
+    val hasilTes: String? = null,
+)
+
+/** ViewModel Pengaturan: mengecek koneksi dan menampilkan info ESP32 dari data terakhir. */
+class PengaturanViewModel(private val repository: DeteksiRepository) : ViewModel() {
+
+    private val _state = MutableStateFlow(PengaturanUiState())
+    val state: StateFlow<PengaturanUiState> = _state.asStateFlow()
+
+    /** Mengecek koneksi dengan mengambil satu data terbaru. Diabaikan jika tes sedang berjalan. */
+    fun tesKoneksi() {
+        if (_state.value.sedangTes) return
+        _state.update { it.copy(sedangTes = true, status = StatusKoneksi.MEMERIKSA) }
+        viewModelScope.launch {
+            val statusBerhasil = if (repository.modeDemo) StatusKoneksi.MODE_DEMO else StatusKoneksi.TERHUBUNG
+            val baru = try {
+                val terakhir = repository.ambilTerbaru(1).firstOrNull()
+                PengaturanUiState(
+                    status = statusBerhasil,
+                    perangkat = terakhir?.let { UiState.Berhasil(InfoPerangkat(it.deviceId, it.createdAt)) } ?: UiState.Kosong,
+                    hasilTes = "Koneksi berhasil.",
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val pesan = e.pesanUntukPengguna()
+                PengaturanUiState(
+                    status = if (repository.modeDemo) StatusKoneksi.MODE_DEMO else StatusKoneksi.TERPUTUS,
+                    perangkat = UiState.Gagal(pesan),
+                    hasilTes = "Koneksi gagal: $pesan",
+                )
+            }
+            _state.value = baru
+        }
+    }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Latar jendela biru agar tidak ada kilatan putih saat aplikasi dibuka. -->
+    <style name="Theme.WiFiSENSE" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/biru_utama</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
