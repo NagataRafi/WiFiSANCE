@@ -62,7 +62,7 @@ Catatan progres: audit satu file capture ESP32 menemukan 5.030 baris berurutan d
 | Item kerja | Status | Milestone | Acceptance criteria |
 |---|---|---|---|
 | Integrasi inference dengan backend | Not Started | Hasil prediksi dapat diterima backend | Endpoint atau alur kerja dasar tersedia |
-| Aplikasi mobile/dashboard dasar | Not Started | Hasil estimasi ditampilkan | Antarmuka sederhana tersedia |
+| Aplikasi mobile/dashboard dasar | In Progress | Hasil estimasi ditampilkan | Aplikasi Android di `mobile/` tersedia (Beranda, Riwayat Deteksi, Pengaturan) dan rilis APK debug v1.0.0 dibuat; masih Mode Demo dengan data acak, belum menampilkan hasil inference CSI dari backend |
 | Pengujian end-to-end | Not Started | Proses dari CSI ke hasil ditest | Hasil test terdokumentasi |
 | Evaluasi error dan latency | Not Started | Keterbatasan sistem dipantau | Grafik/log latency dan error tersedia |
 | Dokumentasi akhir dan laporan | Not Started | Laporan proyek dibuat | Keterbatasan dan bukti dokumentasi jelas |
@@ -83,6 +83,6 @@ Catatan progres: audit satu file capture ESP32 menemukan 5.030 baris berurutan d
 
 - Minggu 1: `In Progress`
 - Minggu 2: `In Progress`
-- Minggu 3: `Not Started`
+- Minggu 3: `In Progress`
 
 Dataset WiCount adalah data referensi eksternal. Pengumpulan dataset khusus dari perangkat ESP32 TX/RX WiFiSENSE dan pengembangan model belum selesai. Semua status dapat berubah sesuai keputusan teknis, eksperimen, dan validasi nyata.

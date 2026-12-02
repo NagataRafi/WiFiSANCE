@@ -28,6 +28,8 @@
 - Added a focused standard-library unit test for unquoted CSI-tail parsing, preserving zero values, and flagging malformed CSI rows.
 - Added a Pandas-validated manifest and summary for 15 ESP32-C6 capture sessions, recording folder-label mismatches, unknown/dynamic labels, and data-quality metrics; raw CSV and XLSX files were not added.
 - Recomputed the ESP32 dataset manifest and summary from all 15 raw CSI sessions, adding training eligibility and exclusions for the initial test session and dynamic-label scenarios; raw capture files were unchanged.
+- Added an Android app (Kotlin + Jetpack Compose, minSdk 26) under `mobile/` with Beranda, Riwayat Deteksi, and Pengaturan screens, Supabase table schema, an example ESP32 uploader sketch, unit tests, and `mobile/.gitignore`; the existing `mobile/README.md` was extended, not replaced. Without Supabase configuration the app runs in Demo Mode with random data; it is not yet connected to CSI inference or the WiFiSENSE backend.
+- Published GitHub Release v1.0.0 with a debug-signed APK built in Demo Mode (no Supabase URL/key embedded); not a release-keystore build.
 
 ### Planned
 
