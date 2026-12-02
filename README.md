@@ -27,7 +27,7 @@ Komponen utama dalam repositori ini dipisahkan berdasarkan fungsi:
 
 ## Status Pengembangan
 
-Status proyek saat ini mencakup fondasi repository serta eksplorasi awal dataset WiCount eksternal untuk visualisasi CSI. Dataset tersebut bukan data yang diakuisisi oleh perangkat WiFiSENSE. Firmware produksi, model AI, backend runtime, dan aplikasi mobile final belum dibuat.
+Status proyek saat ini mencakup fondasi repository serta eksplorasi awal dataset WiCount eksternal untuk visualisasi CSI. Dataset tersebut bukan data yang diakuisisi oleh perangkat WiFiSENSE. Aplikasi Android awal sudah tersedia di `mobile/` (rilis APK debug v1.0.0), tetapi masih berjalan dalam Mode Demo dengan data acak dan belum terhubung ke inference CSI maupun backend WiFiSENSE. Firmware produksi, model AI, backend runtime, dan aplikasi mobile final belum dibuat.
 
 Segala keputusan yang belum dikonfirmasi akan tetap ditandai sebagai `TBD`.
 
@@ -73,7 +73,10 @@ WiFiSANSE/
 ├── backend/
 │   └── README.md
 ├── mobile/
-│   └── README.md
+│   ├── README.md
+│   ├── app/
+│   ├── esp32/
+│   └── supabase/
 ├── tests/
 │   └── README.md
 ├── references/
