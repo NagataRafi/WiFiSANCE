@@ -1,0 +1,21 @@
+[12:54:06] Sesi: dataset\capture_20261201_125406
+[12:54:06] occupancy_count=0  (diisi operator; tidak ditebak)
+[12:54:06] Filter MAC sumber: 20:e7:c8:66:e9:cc
+[12:54:06] Header dibuat: 136 kolom (csi_len=128)
+[12:54:43] PERINGATAN: belum ada data CSI >10 dtk. Cek: TX menyala? firmware baru sudah di-flash? baud sama?
+[12:56:08] Dihentikan (jendela live ditutup).
+[12:56:08] Selesai. Baris tertulis: 1109
+[12:56:08] === RINGKASAN VALIDASI ===
+[12:56:08] Jumlah baris data      : 1109
+[12:56:08] Jumlah kolom (header)  : 136  (CSI: 128 kolom)
+[12:56:08] Baris dg jumlah kolom salah : 0
+[12:56:08] Sample pertama/terakhir: 1 / 1109
+[12:56:08] Sample berurutan (+1)  : YA  (hanya kontinuitas pencatatan di receiver, bukan bukti tanpa packet loss Wi-Fi)
+[12:56:08] fw_seq: lompatan=0, paket hilang antara firmware->CSV~0, reset/mundur=0 (reset = ESP32 reboot saat sesi)
+[12:56:08] Panjang CSI            : {128: 1109} (konsisten)
+[12:56:08] Nilai kosong           : 0
+[12:56:08] Nilai CSI = 0          : 19747 dari 141952 (13.9%)  [tidak dihapus; arti belum diverifikasi]
+[12:56:08] RSSI min / max (dBm)   : -81 / -58
+[12:56:08] Durasi (timestamp ESP32): 120.76 s  (~9.2 sampel/dtk)
+[12:56:08] first_word_invalid = 1 : 0 baris
+[12:56:08] Sumber MAC             : {'20:e7:c8:66:e9:cc': 1109}

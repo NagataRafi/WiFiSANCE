@@ -1,0 +1,30 @@
+{
+  "capture_id": "capture_20261201_123428",
+  "capture_date": "2026-12-01T12:34:28",
+  "occupancy_count": 0,
+  "room_description": "kosong, TX-RX 1 m",
+  "esp32_board": {
+    "receiver": "esp32c6",
+    "transmitter": "ESP32 (target esp32 di firmware/transmitter; belum diverifikasi)"
+  },
+  "esp_idf_version": "v6.1.1",
+  "receiver_mac": "20:6e:f1:09:2e:fc",
+  "transmitter_mac": "20:e7:c8:66:e9:cc",
+  "wifi_channel": 6,
+  "csi_configuration": "legacy1;ht201;ht401;su1;mu1;dcm1;bf1;hestbc2;scale0;dumpack0",
+  "csi_buffer_length": 128,
+  "csi_format_description": "Buffer data->buf dari wifi_csi_info_t, disimpan apa adanya sebagai int8_t (tanpa amplitude/phase, filtering, normalisasi, atau pembulatan). Menurut dokumentasi ESP-IDF, tiap subcarrier memakai 2 byte berurutan (imaginary lalu real) sehingga csi_len byte = csi_len/2 subcarrier; urutan I/Q, indeks subcarrier aktif, dan arti nilai 0 BELUM diverifikasi pada perangkat ini.",
+  "sampling_interval_target_ms": 20.0,
+  "serial_port": "COM8",
+  "serial_baud": 921600,
+  "notes": null,
+  "firmware_counters_last_meta": {
+    "queued": "9452",
+    "dropped": "0",
+    "oversize": "0"
+  },
+  "capture_end": "2026-12-01T12:35:00",
+  "capture_duration_wall_s": 32.67,
+  "rows_written": 722,
+  "rejected_counters": {}
+}
