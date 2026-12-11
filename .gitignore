@@ -60,6 +60,13 @@ data/processed/*
 data/labeled/*
 !data/labeled/.gitkeep
 
+# Synthetic CSI data (reproducible from seed; track only README and manifests)
+data/synthetic/*
+!data/synthetic/README.md
+!data/synthetic/*/
+data/synthetic/*/*
+!data/synthetic/*/manifest.csv
+
 # Model artifacts
 models/*.pt
 models/*.pth

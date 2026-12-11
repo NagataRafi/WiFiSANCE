@@ -31,6 +31,7 @@
 - Added an Android app (Kotlin + Jetpack Compose, minSdk 26) under `mobile/` with Beranda, Riwayat Deteksi, and Pengaturan screens, Supabase table schema, an example ESP32 uploader sketch, unit tests, and `mobile/.gitignore`; the existing `mobile/README.md` was extended, not replaced. Without Supabase configuration the app runs in Demo Mode with random data; it is not yet connected to CSI inference or the WiFiSENSE backend.
 - Published GitHub Release v1.0.0 with a debug-signed APK built in Demo Mode (no Supabase URL/key embedded); not a release-keystore build.
 - Added the capture schedule workbook and tracked the raw ESP32 capture sessions with their CSV, metadata, logs, and workbook exports; updated ignore rules without modifying capture data.
+- Added synthetic CSI generator (`analysis/scripts/generate_synthetic_csi.py`) for `pipeline_test` and `training_aux` scenarios under `data/synthetic/`, with per-scenario `manifest.csv`, unit tests (`tests/test_synthetic_csi_generator.py`), `data/synthetic/README.md`, and `.gitignore` exclusions for generated session files.
 
 ### Planned
 
