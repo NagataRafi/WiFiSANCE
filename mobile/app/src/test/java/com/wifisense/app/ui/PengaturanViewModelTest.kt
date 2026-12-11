@@ -2,6 +2,7 @@ package com.wifisense.app.ui
 
 import com.wifisense.app.AturanDispatcherMain
 import com.wifisense.app.RepositoryPalsu
+import com.wifisense.app.data.ModeDeteksi
 import com.wifisense.app.deteksi
 import com.wifisense.app.ui.pengaturan.InfoPerangkat
 import com.wifisense.app.ui.pengaturan.PengaturanViewModel
@@ -31,7 +32,18 @@ class PengaturanViewModelTest {
         runCurrent()
         val s = vm.state.value
         assertEquals(StatusKoneksi.TERHUBUNG, s.status)
-        assertEquals(UiState.Berhasil(InfoPerangkat("esp32-test", Instant.parse("2026-12-01T02:35:00Z"))), s.perangkat)
+        assertEquals(
+            UiState.Berhasil(
+                InfoPerangkat(
+                    idEsp32 = "esp32-test",
+                    versiModel = "v0.1-test",
+                    mode = ModeDeteksi.LIVE,
+                    rateHz = 10.0,
+                    waktuTerakhir = Instant.parse("2026-12-01T02:35:00Z"),
+                ),
+            ),
+            s.perangkat,
+        )
         assertFalse(s.sedangTes)
         assertEquals("Koneksi berhasil.", s.hasilTes)
     }

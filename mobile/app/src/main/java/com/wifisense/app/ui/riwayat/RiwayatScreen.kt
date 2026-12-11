@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wifisense.app.data.Aturan
 import com.wifisense.app.data.Deteksi
+import com.wifisense.app.data.ModeDeteksi
+import com.wifisense.app.data.StatusSinyal
 import com.wifisense.app.ui.UiState
 import com.wifisense.app.ui.komponen.ChipStatus
 import com.wifisense.app.ui.komponen.IkonGrupKotak
@@ -161,10 +164,25 @@ private fun ItemRiwayat(deteksi: Deteksi, zona: ZoneId) {
             IkonGrupKotak()
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("${deteksi.jumlahOrang} Orang", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Warna.TeksUtama)
+                Text(
+                    text = Aturan.teksHunian(deteksi.jumlahOrang, deteksi.terisi),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Warna.TeksUtama,
+                )
                 Text(Aturan.formatWaktu(deteksi.createdAt, zona), fontSize = 14.sp, color = Warna.TeksSekunder)
             }
-            ChipStatus(Aturan.statusRuangan(deteksi.jumlahOrang))
+            Column(horizontalAlignment = Alignment.End) {
+                ChipStatus(Aturan.statusRuangan(deteksi.terisi))
+                if (deteksi.mode != ModeDeteksi.LIVE) {
+                    Spacer(Modifier.height(6.dp))
+                    ChipStatus(
+                        teks = Aturan.labelMode(deteksi.mode),
+                        warnaLatar = Warna.KuningMuda,
+                        warnaTeks = Warna.Kuning,
+                    )
+                }
+            }
         }
     }
 }
@@ -213,7 +231,19 @@ private val zonaPreview: ZoneId = ZoneId.of("Asia/Jakarta")
 @Composable
 private fun PreviewRiwayat() {
     val data = listOf(2 to "02:35", 1 to "02:32", 0 to "02:28", 3 to "02:25", 1 to "02:21").mapIndexed { i, (jumlah, jam) ->
-        Deteksi(i.toLong(), Instant.parse("2026-12-01T$jam:00Z"), jumlah, 95.0, -65, "esp32-room-01")
+        Deteksi(
+            id = i.toLong(),
+            createdAt = Instant.parse("2026-12-01T$jam:00Z"),
+            terisi = jumlah > 0,
+            jumlahOrang = if (i == 1) null else jumlah,
+            confidence = 95.0,
+            rssi = -65,
+            rateHz = 10.0,
+            statusSinyal = StatusSinyal.OK,
+            versiModel = "v0.1-dev",
+            mode = if (i == 0) ModeDeteksi.LIVE else ModeDeteksi.REPLAY,
+            deviceId = "esp32-room-01",
+        )
     }
     WiFiSenseTheme {
         RiwayatKonten(

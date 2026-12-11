@@ -30,29 +30,47 @@ class AturanTest {
         assertEquals("01 Des 2026", Aturan.formatTanggal(LocalDate.of(2026, 12, 1)))
     }
 
-    // ---- Status Terisi / Kosong
+    // ---- Status Terisi / Kosong & Teks Hunian
     @Test
-    fun statusRuangan_kosongHanyaJikaNol() {
-        assertEquals("Kosong", Aturan.statusRuangan(0))
-        assertEquals("Terisi", Aturan.statusRuangan(1))
-        assertEquals("Terisi", Aturan.statusRuangan(3))
-        assertFalse(Aturan.ruanganTerisi(0))
-        assertTrue(Aturan.ruanganTerisi(2))
+    fun statusRuangan_diambilDariTerisi() {
+        assertEquals("Kosong", Aturan.statusRuangan(false))
+        assertEquals("Terisi", Aturan.statusRuangan(true))
     }
 
-    // ---- Status Online / Offline
     @Test
-    fun esp32Online_kurangDari30Detik() {
+    fun teksHunian_untukNullNolDanDua() {
+        assertEquals("Ada orang", Aturan.teksHunian(null, terisi = true))
+        assertEquals("Kosong", Aturan.teksHunian(null, terisi = false))
+        assertEquals("0 Orang", Aturan.teksHunian(0, terisi = false))
+        assertEquals("2 Orang", Aturan.teksHunian(2, terisi = true))
+    }
+
+    // ---- Status Online / Offline (batas 10 detik)
+    @Test
+    fun esp32Online_kurangDari10Detik() {
         val terakhir = Instant.parse("2026-12-01T02:35:00Z")
         assertTrue(Aturan.esp32Online(terakhir, terakhir))
-        assertTrue(Aturan.esp32Online(terakhir, terakhir.plusSeconds(29)))
-        assertFalse(Aturan.esp32Online(terakhir, terakhir.plusSeconds(30)))
+        assertTrue(Aturan.esp32Online(terakhir, terakhir.plusSeconds(9)))
+        assertFalse(Aturan.esp32Online(terakhir, terakhir.plusSeconds(10)))
+        assertFalse(Aturan.esp32Online(terakhir, terakhir.plusSeconds(11)))
         assertFalse(Aturan.esp32Online(terakhir, terakhir.plusSeconds(3600)))
     }
 
     @Test
     fun esp32Online_tanpaDataBerartiOffline() {
         assertFalse(Aturan.esp32Online(null, Instant.now()))
+    }
+
+    // ---- Status Tampilan gabungan (LIVE / DIJEDA / OFFLINE)
+    @Test
+    fun statusTampilan_kombinasiOnlineDanStatusSinyal() {
+        assertEquals(StatusTampilan.LIVE, Aturan.statusTampilan(online = true, statusSinyal = StatusSinyal.OK))
+        assertEquals(StatusTampilan.DIJEDA, Aturan.statusTampilan(online = true, statusSinyal = StatusSinyal.GAP))
+        assertEquals(StatusTampilan.OFFLINE, Aturan.statusTampilan(online = true, statusSinyal = StatusSinyal.OFFLINE))
+        assertEquals(StatusTampilan.OFFLINE, Aturan.statusTampilan(online = true, statusSinyal = StatusSinyal.TIDAK_DIKETAHUI))
+        assertEquals(StatusTampilan.OFFLINE, Aturan.statusTampilan(online = false, statusSinyal = StatusSinyal.OK))
+        assertEquals(StatusTampilan.OFFLINE, Aturan.statusTampilan(online = false, statusSinyal = StatusSinyal.GAP))
+        assertEquals(StatusTampilan.OFFLINE, Aturan.statusTampilan(online = false, statusSinyal = StatusSinyal.OFFLINE))
     }
 
     // ---- Filter tanggal Riwayat

@@ -9,7 +9,7 @@ plugins {
 
 /**
  * URL dan key Supabase dibaca dari `local.properties` (tidak ikut git), atau dari
- * environment variable untuk CI. Jika keduanya kosong, aplikasi berjalan dalam Mode Demo.
+ * environment variable untuk CI. Mendukung `SUPABASE_PUBLISHABLE_KEY` maupun `SUPABASE_ANON_KEY`.
  */
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
@@ -21,6 +21,8 @@ fun secret(key: String): String =
         .trim()
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
+
+val supabaseKey = secret("SUPABASE_PUBLISHABLE_KEY").ifBlank { secret("SUPABASE_ANON_KEY") }
 
 android {
     namespace = "com.wifisense.app"
@@ -37,7 +39,8 @@ android {
         vectorDrawables { useSupportLibrary = true }
 
         buildConfigField("String", "SUPABASE_URL", "\"${secret("SUPABASE_URL")}\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${secret("SUPABASE_ANON_KEY")}\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseKey\"")
     }
 
     buildTypes {
@@ -97,6 +100,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(platform(libs.supabase.bom))
+    implementation(libs.supabase.auth)
     implementation(libs.supabase.postgrest)
     implementation(libs.supabase.realtime)
     implementation(libs.ktor.client.okhttp)

@@ -1,5 +1,9 @@
 /*
- * WiFiSENSE — contoh uploader ESP32 (Arduino core for ESP32).
+ * CATATAN: Sketsa ini TIDAK LAGI DIPAKAI karena peran anon tidak boleh menulis
+ * ke tabel `public.deteksi` (hak INSERT dicabut pada skema Supabase terbaru).
+ * Penulisan data saat ini hanya dilakukan lewat skrip laptop dengan secret key.
+ *
+ * WiFiSENSE — contoh uploader ESP32 (Arduino core for ESP32, arsip lama).
  *
  * Mengirim hasil deteksi ke tabel `deteksi` di Supabase setiap 3 detik.
  * Ganti isi perkirakanJumlahOrang() dengan output model CSI Anda.

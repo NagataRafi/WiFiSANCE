@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wifisense.app.data.Aturan
+import com.wifisense.app.data.ModeDeteksi
 import com.wifisense.app.ui.UiState
 import com.wifisense.app.ui.komponen.JudulHeader
 import com.wifisense.app.ui.komponen.KartuPutih
@@ -103,8 +104,8 @@ private fun KartuStatusKoneksi(status: StatusKoneksi) {
         StatusKoneksi.MODE_DEMO -> Info4(
             Icons.Outlined.Science,
             Warna.BiruIkon,
-            "Mode Demo",
-            "URL/key Supabase kosong. Aplikasi memakai data dummy acak.",
+            "Mode Simulasi",
+            "Data simulasi aktif hanya untuk pengujian terisolasi.",
         )
         StatusKoneksi.TERPUTUS -> Info4(Icons.Outlined.CloudOff, Warna.Merah, "Terputus", "Tidak dapat terhubung ke Supabase.")
     }
@@ -126,11 +127,40 @@ private data class Info4(val ikon: ImageVector, val warna: Color, val judul: Str
 
 @Composable
 private fun KartuPerangkat(perangkat: UiState<InfoPerangkat>, zona: ZoneId) {
-    val (id, waktu) = when (perangkat) {
-        UiState.Memuat -> "…" to "…"
-        UiState.Kosong -> "-" to "Belum ada data"
-        is UiState.Gagal -> "-" to "Tidak diketahui"
-        is UiState.Berhasil -> perangkat.data.idEsp32 to Aturan.formatWaktu(perangkat.data.waktuTerakhir, zona)
+    val id: String
+    val versiModel: String
+    val mode: String
+    val laju: String
+    val waktu: String
+    when (perangkat) {
+        UiState.Memuat -> {
+            id = "…"
+            versiModel = "…"
+            mode = "…"
+            laju = "…"
+            waktu = "…"
+        }
+        UiState.Kosong -> {
+            id = "-"
+            versiModel = "-"
+            mode = "-"
+            laju = "-"
+            waktu = "Belum ada data"
+        }
+        is UiState.Gagal -> {
+            id = "-"
+            versiModel = "-"
+            mode = "-"
+            laju = "-"
+            waktu = "Tidak diketahui"
+        }
+        is UiState.Berhasil -> {
+            id = perangkat.data.idEsp32
+            versiModel = perangkat.data.versiModel
+            mode = Aturan.labelMode(perangkat.data.mode)
+            laju = Aturan.formatRateHz(perangkat.data.rateHz)
+            waktu = Aturan.formatWaktu(perangkat.data.waktuTerakhir, zona)
+        }
     }
     KartuPutih(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,7 +171,13 @@ private fun KartuPerangkat(perangkat: UiState<InfoPerangkat>, zona: ZoneId) {
         Spacer(Modifier.height(8.dp))
         BarisInfo("ID ESP32", id)
         HorizontalDivider(color = Warna.Garis)
-        BarisInfo("Data terakhir diterima", waktu)
+        BarisInfo("Versi Model", versiModel)
+        HorizontalDivider(color = Warna.Garis)
+        BarisInfo("Mode", mode)
+        HorizontalDivider(color = Warna.Garis)
+        BarisInfo("Laju Data", laju)
+        HorizontalDivider(color = Warna.Garis)
+        BarisInfo("Pembaruan terakhir", waktu)
     }
 }
 
@@ -213,7 +249,15 @@ private fun PreviewPengaturan() {
         PengaturanKonten(
             state = PengaturanUiState(
                 status = StatusKoneksi.TERHUBUNG,
-                perangkat = UiState.Berhasil(InfoPerangkat("esp32-room-01", Instant.parse("2026-12-01T02:35:00Z"))),
+                perangkat = UiState.Berhasil(
+                    InfoPerangkat(
+                        idEsp32 = "esp32-room-01",
+                        versiModel = "v0.1-dev",
+                        mode = ModeDeteksi.REPLAY,
+                        rateHz = 10.0,
+                        waktuTerakhir = Instant.parse("2026-12-01T02:35:00Z"),
+                    ),
+                ),
                 hasilTes = "Koneksi berhasil.",
             ),
             versiAplikasi = "1.0.0",

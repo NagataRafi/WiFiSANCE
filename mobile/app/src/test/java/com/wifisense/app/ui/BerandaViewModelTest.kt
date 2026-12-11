@@ -1,10 +1,14 @@
 package com.wifisense.app.ui
 
+import androidx.lifecycle.viewModelScope
 import com.wifisense.app.AturanDispatcherMain
 import com.wifisense.app.RepositoryPalsu
+import com.wifisense.app.data.StatusKoneksiDatabase
+import com.wifisense.app.data.StatusSinyal
+import com.wifisense.app.data.StatusTampilan
 import com.wifisense.app.deteksi
-import androidx.lifecycle.viewModelScope
 import com.wifisense.app.ui.beranda.BerandaViewModel
+import com.wifisense.app.ui.beranda.ModeGrafik
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
@@ -13,6 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +29,7 @@ class BerandaViewModelTest {
     @get:Rule
     val main = AturanDispatcherMain()
 
-    private var sekarang = Instant.parse("2026-12-01T02:35:10Z")
+    private var sekarang = Instant.parse("2026-12-01T02:35:05Z")
 
     private val dibuat = mutableListOf<BerandaViewModel>()
 
@@ -49,17 +54,51 @@ class BerandaViewModelTest {
         runCurrent()
         assertEquals(UiState.Kosong, vm.state.value.konten)
         assertFalse(vm.state.value.online)
+        assertEquals(StatusTampilan.OFFLINE, vm.state.value.statusTampilan)
     }
 
     @Test
     fun dataAda_menampilkanTerbaruDanGrafik7DataUrutWaktu() = tes {
         val data = (1..9).map { deteksi(it.toLong(), "2026-12-01T02:35:0${it}Z", jumlah = it % 4) }
+        sekarang = Instant.parse("2026-12-01T02:35:10Z")
         val vm = buatViewModel(RepositoryPalsu(data.shuffled()))
         runCurrent()
         val konten = vm.state.value.konten as UiState.Berhasil
         assertEquals(9L, konten.data.terbaru.id)
         assertEquals((3..9).map { it % 4 }, konten.data.grafik)
+        assertEquals(ModeGrafik.JUMLAH_ORANG, konten.data.modeGrafik)
         assertTrue(vm.state.value.online)
+        assertEquals(StatusTampilan.LIVE, vm.state.value.statusTampilan)
+    }
+
+    @Test
+    fun jumlahOrangNull_menghasilkanTeksHunianDanGrafikStatusRuangan() = tes {
+        val data = listOf(
+            deteksi(1, "2026-12-01T02:35:00Z", jumlah = 2, terisi = true),
+            deteksi(2, "2026-12-01T02:35:02Z", jumlah = null, terisi = false),
+            deteksi(3, "2026-12-01T02:35:04Z", jumlah = null, terisi = true),
+        )
+        val vm = buatViewModel(RepositoryPalsu(data))
+        runCurrent()
+        val konten = vm.state.value.konten as UiState.Berhasil
+        assertNull(konten.data.terbaru.jumlahOrang)
+        assertEquals("Ada orang", konten.data.teksHunian)
+        assertEquals(ModeGrafik.STATUS_RUANGAN, konten.data.modeGrafik)
+        assertEquals(listOf(1, 0, 1), konten.data.grafik)
+    }
+
+    @Test
+    fun jumlahOrangNullDanTerisiFalse_menghasilkanTeksKosong() = tes {
+        val vm = buatViewModel(
+            RepositoryPalsu(
+                listOf(deteksi(1, "2026-12-01T02:35:04Z", jumlah = null, terisi = false)),
+            ),
+        )
+        runCurrent()
+        val konten = vm.state.value.konten as UiState.Berhasil
+        assertEquals("Kosong", konten.data.teksHunian)
+        assertEquals(ModeGrafik.STATUS_RUANGAN, konten.data.modeGrafik)
+        assertEquals(listOf(0), konten.data.grafik)
     }
 
     @Test
@@ -71,18 +110,33 @@ class BerandaViewModelTest {
         runCurrent()
         val konten = vm.state.value.konten as UiState.Berhasil
         assertEquals(3, konten.data.terbaru.jumlahOrang)
-        assertEquals(-70, konten.data.terbaru.rssi)
+        assertEquals(-70, konten.data.terbaru.rssi!!)
         assertEquals(listOf(0, 3), konten.data.grafik)
     }
 
     @Test
-    fun statusOnlineBerubahOfflineSetelah30Detik() = tes {
+    fun statusOnlineBerubahOfflineSetelah10Detik() = tes {
         val vm = buatViewModel(RepositoryPalsu(listOf(deteksi(1, "2026-12-01T02:35:00Z"))))
         runCurrent()
         assertTrue(vm.state.value.online)
-        sekarang = Instant.parse("2026-12-01T02:35:30Z")
+        assertEquals(StatusTampilan.LIVE, vm.state.value.statusTampilan)
+
+        sekarang = Instant.parse("2026-12-01T02:35:10Z")
         advanceTimeBy(1_001)
         assertFalse(vm.state.value.online)
+        assertEquals(StatusTampilan.OFFLINE, vm.state.value.statusTampilan)
+    }
+
+    @Test
+    fun statusSinyalGap_menjadiDijedaSaatOnline() = tes {
+        val vm = buatViewModel(
+            RepositoryPalsu(
+                listOf(deteksi(1, "2026-12-01T02:35:00Z", statusSinyal = StatusSinyal.GAP)),
+            ),
+        )
+        runCurrent()
+        assertTrue(vm.state.value.online)
+        assertEquals(StatusTampilan.DIJEDA, vm.state.value.statusTampilan)
     }
 
     @Test
@@ -108,5 +162,46 @@ class BerandaViewModelTest {
         assertEquals(UiState.Memuat, vm.state.value.konten)
         runCurrent()
         assertTrue(vm.state.value.konten is UiState.Berhasil)
+    }
+
+    @Test
+    fun lifecycleRealtime_mencegahDuplikatDanBerhentiSaatNonaktif() = tes {
+        val repo = RepositoryPalsu(listOf(deteksi(1, "2026-12-01T02:35:00Z", rssi = null)))
+        val vm = buatViewModel(repo)
+        runCurrent()
+        assertEquals(1, repo.jumlahLanggananAktif)
+        assertEquals(1, repo.totalLangganan)
+
+        // Memanggil aktifkanRealtime() lagi tidak boleh membuat subscription ganda.
+        vm.aktifkanRealtime()
+        runCurrent()
+        assertEquals(1, repo.jumlahLanggananAktif)
+        assertEquals(1, repo.totalLangganan)
+
+        // Saat layar tidak aktif, subscription dihentikan.
+        vm.nonaktifkanRealtime()
+        runCurrent()
+        assertEquals(0, repo.jumlahLanggananAktif)
+
+        // Saat kembali ke Beranda, subscription dimulai ulang.
+        vm.aktifkanRealtime()
+        runCurrent()
+        assertEquals(1, repo.jumlahLanggananAktif)
+        assertEquals(2, repo.totalLangganan)
+    }
+
+    @Test
+    fun statusDatabase_terpisahDariStatusPerangkatOnline() = tes {
+        val repo = RepositoryPalsu(listOf(deteksi(1, "2026-12-01T02:35:00Z")))
+        val vm = buatViewModel(repo)
+        runCurrent()
+        assertTrue(vm.state.value.online)
+        assertEquals(StatusKoneksiDatabase.TERHUBUNG, vm.state.value.statusDatabase)
+
+        // Koneksi database terputus saat data lama sudah tampil.
+        repo.statusFlow.value = StatusKoneksiDatabase.TERPUTUS
+        runCurrent()
+        assertEquals(StatusKoneksiDatabase.TERPUTUS, vm.state.value.statusDatabase)
+        assertTrue(vm.state.value.online)
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wifisense.app.data.StatusTampilan
 import com.wifisense.app.ui.theme.Warna
 
 /** Bentuk kartu standar: putih, sudut 16dp. */
@@ -108,19 +109,24 @@ fun LogoRumah(modifier: Modifier = Modifier, ukuran: Dp = 44.dp) {
     }
 }
 
-/** Titik hijau + "Online", atau titik abu-abu + "Offline". */
+/** Titik warna + label status tampilan: Live, Dijeda, atau Offline. */
 @Composable
-fun IndikatorOnline(online: Boolean, modifier: Modifier = Modifier) {
+fun IndikatorStatusTampilan(status: StatusTampilan, modifier: Modifier = Modifier) {
+    val (warna, label) = when (status) {
+        StatusTampilan.LIVE -> Warna.Hijau to "Live"
+        StatusTampilan.DIJEDA -> Warna.Kuning to "Dijeda"
+        StatusTampilan.OFFLINE -> Warna.Abu to "Offline"
+    }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
                 .size(10.dp)
                 .clip(CircleShape)
-                .background(if (online) Warna.Hijau else Warna.Abu),
+                .background(warna),
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            if (online) "Online" else "Offline",
+            label,
             color = Color.White,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -145,21 +151,28 @@ fun KartuPutih(
     }
 }
 
-/** Chip status berlatar biru muda dengan teks biru tua. */
+/** Chip status berlatar dapat disesuaikan. */
 @Composable
-fun ChipStatus(teks: String, modifier: Modifier = Modifier, ikon: ImageVector? = null) {
+fun ChipStatus(
+    teks: String,
+    modifier: Modifier = Modifier,
+    ikon: ImageVector? = null,
+    warnaLatar: Color = Warna.BiruMuda,
+    warnaTeks: Color = Warna.BiruTua,
+    warnaIkon: Color = Warna.BiruIkon,
+) {
     Row(
         modifier
             .clip(CircleShape)
-            .background(Warna.BiruMuda)
+            .background(warnaLatar)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (ikon != null) {
-            Icon(ikon, contentDescription = null, tint = Warna.BiruIkon, modifier = Modifier.size(18.dp))
+            Icon(ikon, contentDescription = null, tint = warnaIkon, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(teks, color = Warna.BiruTua, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(teks, color = warnaTeks, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }
 }
 
