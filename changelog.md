@@ -32,6 +32,7 @@
 - Published GitHub Release v1.0.0 with a debug-signed APK built in Demo Mode (no Supabase URL/key embedded); not a release-keystore build.
 - Added the capture schedule workbook and tracked the raw ESP32 capture sessions with their CSV, metadata, logs, and workbook exports; updated ignore rules without modifying capture data.
 - Added synthetic CSI generator (`analysis/scripts/generate_synthetic_csi.py`) for `pipeline_test` and `training_aux` scenarios under `data/synthetic/`, with per-scenario `manifest.csv`, unit tests (`tests/test_synthetic_csi_generator.py`), `data/synthetic/README.md`, and `.gitignore` exclusions for generated session files.
+- Updated the Android app under `mobile/` for the new `public.deteksi` Supabase schema (`occupied`, nullable `jumlah_orang`, `rate_hz`, `signal_status`, `model_version`, `mode`, 10-second offline / `LIVE`-`DIJEDA`-`OFFLINE` handling, updated unit tests, `mobile/.gitattributes`, and read-only RLS schema/docs) and added `.github/workflows/android-ci.yml` for GitHub Actions unit tests and debug APK builds (not yet executed locally).
 
 ### Planned
 

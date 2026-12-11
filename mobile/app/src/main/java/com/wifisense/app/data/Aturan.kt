@@ -6,26 +6,59 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
+/** Status tampilan perangkat/prediksi pada Beranda. */
+enum class StatusTampilan {
+    LIVE,
+    DIJEDA,
+    OFFLINE,
+}
+
 /** Aturan bisnis WiFiSENSE dalam bentuk fungsi murni agar mudah diuji. */
 object Aturan {
 
     /** Jumlah orang maksimum yang bisa dideteksi model. */
     const val MAKS_ORANG = 3
 
-    /** ESP32 dianggap Online jika data terakhir masuk kurang dari batas ini. */
-    val BATAS_ONLINE: Duration = Duration.ofSeconds(30)
+    /** Perangkat dianggap Online jika data terakhir masuk kurang dari batas ini. */
+    val BATAS_ONLINE: Duration = Duration.ofSeconds(10)
 
     private val BULAN = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
-    /** Ruangan Terisi jika ada minimal satu orang. */
-    fun ruanganTerisi(jumlahOrang: Int): Boolean = jumlahOrang > 0
+    /** Teks singkat status ruangan dari kolom `occupied`: "Terisi" atau "Kosong". */
+    fun statusRuangan(terisi: Boolean): String = if (terisi) "Terisi" else "Kosong"
 
-    /** Teks singkat status ruangan: "Terisi" atau "Kosong". */
-    fun statusRuangan(jumlahOrang: Int): String = if (ruanganTerisi(jumlahOrang)) "Terisi" else "Kosong"
+    /** Teks hunian: angka jika [jumlahOrang] tersedia, atau "Ada orang"/"Kosong" dari [terisi] jika null. */
+    fun teksHunian(jumlahOrang: Int?, terisi: Boolean): String = when {
+        jumlahOrang != null -> "$jumlahOrang Orang"
+        terisi -> "Ada orang"
+        else -> "Kosong"
+    }
 
-    /** `true` jika data terakhir diterima kurang dari 30 detik sebelum [sekarang]. */
+    /** `true` jika data terakhir diterima kurang dari 10 detik sebelum [sekarang]. */
     fun esp32Online(waktuTerakhir: Instant?, sekarang: Instant): Boolean =
         waktuTerakhir != null && Duration.between(waktuTerakhir, sekarang) < BATAS_ONLINE
+
+    /** Status tampilan berdasarkan status online (< 10 detik) dan [StatusSinyal]. */
+    fun statusTampilan(online: Boolean, statusSinyal: StatusSinyal?): StatusTampilan {
+        if (!online) return StatusTampilan.OFFLINE
+        return when (statusSinyal) {
+            StatusSinyal.OK -> StatusTampilan.LIVE
+            StatusSinyal.GAP -> StatusTampilan.DIJEDA
+            StatusSinyal.OFFLINE, StatusSinyal.TIDAK_DIKETAHUI, null -> StatusTampilan.OFFLINE
+        }
+    }
+
+    /** Label chip sumber data untuk [ModeDeteksi]. */
+    fun labelMode(mode: ModeDeteksi): String = when (mode) {
+        ModeDeteksi.REPLAY -> "Data uji (replay)"
+        ModeDeteksi.SINTETIS -> "Data sintetis"
+        ModeDeteksi.LIVE -> "Live"
+        ModeDeteksi.TIDAK_DIKETAHUI -> "Mode tidak diketahui"
+    }
+
+    /** Format laju data dalam Hz (satu desimal), atau "-" jika null. */
+    fun formatRateHz(rateHz: Double?): String =
+        rateHz?.let { String.format(Locale.ROOT, "%.1f Hz", it) } ?: "-"
 
     /** Format waktu seperti "01 Des 2026 • 09:35" pada zona [zona]. */
     fun formatWaktu(waktu: Instant, zona: ZoneId = ZoneId.systemDefault()): String {

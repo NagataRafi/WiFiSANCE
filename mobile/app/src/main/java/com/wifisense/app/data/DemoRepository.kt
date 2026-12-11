@@ -81,19 +81,27 @@ class DemoRepository(
     }
 
     private fun tambah(waktu: Instant) {
-        val sebelumnya = data.lastOrNull()?.jumlahOrang ?: 0
+        val sebelumnya = data.lastOrNull()?.let { it.jumlahOrang ?: if (it.terisi) 1 else 0 } ?: 0
+        val perkiraan = jumlahBerikut(sebelumnya, acak)
+        val sembunyikanJumlah = acak.nextInt(4) == 0
         data += Deteksi(
             id = idBerikut++,
             createdAt = waktu,
-            jumlahOrang = jumlahBerikut(sebelumnya, acak),
+            terisi = perkiraan > 0,
+            jumlahOrang = if (sembunyikanJumlah) null else perkiraan,
             confidence = (850 + acak.nextInt(146)) / 10.0, // 85.0 – 99.5 %
             rssi = -(50 + acak.nextInt(31)), // -50 … -80 dBm
+            rateHz = 10.0,
+            statusSinyal = StatusSinyal.OK,
+            versiModel = VERSI_MODEL_DEMO,
+            mode = ModeDeteksi.SINTETIS,
             deviceId = ID_PERANGKAT,
         )
     }
 
     companion object {
         const val ID_PERANGKAT = "esp32-demo-01"
+        const val VERSI_MODEL_DEMO = "demo-v1"
         private val LAMA_RIWAYAT: Duration = Duration.ofDays(2)
         private val JARAK_RIWAYAT: Duration = Duration.ofMinutes(10)
 

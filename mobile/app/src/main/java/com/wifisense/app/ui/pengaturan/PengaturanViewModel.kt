@@ -3,6 +3,7 @@ package com.wifisense.app.ui.pengaturan
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wifisense.app.data.DeteksiRepository
+import com.wifisense.app.data.ModeDeteksi
 import com.wifisense.app.ui.UiState
 import com.wifisense.app.ui.pesanUntukPengguna
 import kotlinx.coroutines.CancellationException
@@ -15,7 +16,13 @@ import java.time.Instant
 
 enum class StatusKoneksi { MEMERIKSA, TERHUBUNG, MODE_DEMO, TERPUTUS }
 
-data class InfoPerangkat(val idEsp32: String, val waktuTerakhir: Instant)
+data class InfoPerangkat(
+    val idEsp32: String,
+    val versiModel: String,
+    val mode: ModeDeteksi,
+    val rateHz: Double?,
+    val waktuTerakhir: Instant,
+)
 
 data class PengaturanUiState(
     val status: StatusKoneksi = StatusKoneksi.MEMERIKSA,
@@ -25,7 +32,7 @@ data class PengaturanUiState(
     val hasilTes: String? = null,
 )
 
-/** ViewModel Pengaturan: mengecek koneksi dan menampilkan info ESP32 dari data terakhir. */
+/** ViewModel Pengaturan: mengecek koneksi dan menampilkan info ESP32 & model dari data terakhir. */
 class PengaturanViewModel(private val repository: DeteksiRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(PengaturanUiState())
@@ -41,7 +48,17 @@ class PengaturanViewModel(private val repository: DeteksiRepository) : ViewModel
                 val terakhir = repository.ambilTerbaru(1).firstOrNull()
                 PengaturanUiState(
                     status = statusBerhasil,
-                    perangkat = terakhir?.let { UiState.Berhasil(InfoPerangkat(it.deviceId, it.createdAt)) } ?: UiState.Kosong,
+                    perangkat = terakhir?.let {
+                        UiState.Berhasil(
+                            InfoPerangkat(
+                                idEsp32 = it.deviceId,
+                                versiModel = it.versiModel,
+                                mode = it.mode,
+                                rateHz = it.rateHz,
+                                waktuTerakhir = it.createdAt,
+                            ),
+                        )
+                    } ?: UiState.Kosong,
                     hasilTes = "Koneksi berhasil.",
                 )
             } catch (e: CancellationException) {

@@ -19,10 +19,20 @@ class DemoRepositoryTest {
     private val repo = DemoRepository(jam = { sekarang }, acak = Random(42))
 
     @Test
-    fun dataDemo_selaluDalamRentang() = runTest {
+    fun dataDemo_selaluDalamRentangDanMemilikiJumlahNull() = runTest {
         val semua = repo.ambilRiwayat(null, null, Int.MAX_VALUE)
         assertTrue(semua.size > 100)
-        assertTrue(semua.all { it.jumlahOrang in 0..3 && it.confidence in 0.0..100.0 && it.rssi in -80..-50 })
+        assertTrue(
+            semua.all {
+                (it.jumlahOrang == null || it.jumlahOrang in 0..3) &&
+                    it.confidence in 0.0..100.0 &&
+                    it.rssi != null &&
+                    it.rssi in -80..-50 &&
+                    (it.mode == ModeDeteksi.REPLAY || it.mode == ModeDeteksi.SINTETIS)
+            },
+        )
+        assertTrue(semua.any { it.jumlahOrang == null })
+        assertTrue(semua.any { it.jumlahOrang != null })
         assertEquals(sekarang, semua.first().createdAt) // terbaru di atas dan langsung "Online"
     }
 

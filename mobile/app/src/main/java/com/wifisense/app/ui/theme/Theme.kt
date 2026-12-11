@@ -20,6 +20,8 @@ object Warna {
     val Garis = Color(0xFFE5E9F2)
     val Hijau = Color(0xFF22C55E)
     val HijauTua = Color(0xFF16A34A)
+    val Kuning = Color(0xFFD97706)
+    val KuningMuda = Color(0xFFFEF3C7)
     val Abu = Color(0xFF9CA3AF)
     val Merah = Color(0xFFDC2626)
 }

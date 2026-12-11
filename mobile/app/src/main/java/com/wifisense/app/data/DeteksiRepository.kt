@@ -1,13 +1,25 @@
 package com.wifisense.app.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.Instant
 
-/** Sumber data deteksi. Diimplementasikan oleh [SupabaseRepository] dan [DemoRepository]. */
+/** Status koneksi database/Realtime Supabase (terpisah dari status aktif perangkat ESP32). */
+enum class StatusKoneksiDatabase {
+    MENGHUBUNGKAN,
+    TERHUBUNG,
+    TERPUTUS,
+}
+
+/** Sumber data deteksi (hanya baca / SELECT + Realtime). */
 interface DeteksiRepository {
 
-    /** `true` jika memakai data dummy (Supabase belum dikonfigurasi). */
+    /** `true` jika memakai data simulasi (dinonaktifkan untuk mode produksi). */
     val modeDemo: Boolean
+
+    /** Aliran status koneksi database/Realtime Supabase. */
+    val statusKoneksi: Flow<StatusKoneksiDatabase>
+        get() = flowOf(StatusKoneksiDatabase.TERHUBUNG)
 
     /**
      * Mengambil [jumlah] data paling baru, urut dari yang terbaru.
