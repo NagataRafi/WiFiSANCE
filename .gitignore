@@ -29,6 +29,8 @@ secrets/
 # Datasets and large raw data
 *.csv
 !data/dataset_manifest.csv
+!data/dataset_v2_manifest.csv
+data/dataset_v2/
 !dataset_csi_20261118_220819.csv
 !data/dataset/**/*.csv
 !data/dataset/**/*.json
@@ -73,6 +75,7 @@ models/*.pth
 models/*.onnx
 models/*.ckpt
 models/*.joblib
+models/kaggle_sklearn161/
 models/*.pkl
 models/*.h5
 models/*.hdf5
@@ -130,3 +133,4 @@ logs/
 **/*.tmp
 **/*.bak
 **/*.orig
+docs/KONTEKS_backup_*.md
