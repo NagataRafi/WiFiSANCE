@@ -12,6 +12,21 @@
 
 ### Added
 
+- Added capture operator confirmation, explicit session path reporting, #DIAG parsing, reboot-aware interval summaries, and final metadata fields for row count, effective rate, p95 interval, gaps over 500 ms, disconnects, reboots, actual duration, and channel.
+- Added `--live` plots using the same parsed rows written to CSV, with one serial reader feeding a queue. The CSI chart is explicitly a raw-byte diagnostic proxy/heatmap; ESP32-C6 I/Q and subcarrier mapping remain unverified.
+- Verified a 30-second live serial parse on COM8: 1,500 CSI rows, 30 `#META` lines, no rejected rows, `csi_len=128`, and source MAC `20:e7:c8:66:e9:cd`.
+- Verified the 60-second `--live` capture at `data/dataset_v2/0 orang/capture_20261206_014557`: 3,001 rows, 50.00 Hz, p95 24 ms, zero gaps over 500 ms, zero disconnects/reboots, zero dropped/rejected rows, duration 60.08 seconds, channel 6.
+- Added seven focused capture parser/statistics tests. The full `python -m unittest` run found seven passing tests but could not import the existing ESP32 sample-parser test because `pandas` is absent from the active Python environment; no package was installed.
+- Added an OFDM 6 Mbps raw non-QoS AP broadcast frame at 50 Hz via `esp_wifi_80211_tx`; disabled the UDP test sender to avoid interference. RX now counts TX-origin management/beacon, data, and addressable control frames via a promiscuous callback and reports per-second rates in `#META`.
+- Verified on hardware: TX API accepted 501 frames with 0 failures in 10 seconds (50.01/s); RX captured 3,000 CSI rows in a 60-second serial run, all from the TX MAC, with 128-byte CSI, at least 23 rows in each measured second bin, dropped=0, and no observed fault/reset.
+- Added TX AP MAC/channel startup event during the earlier UDP broadcast test; the current raw-frame test supersedes that sender.
+- Reworked RX into an unassociated channel-6 sniffer using a data-frame promiscuous filter and CSI legacy/HT20; removed IP association and UDP listener dependencies. `#DIAG` now reports the first 20 callbacks after sniffer startup. Initial 30-second hardware test received no CSI from TX, so capture/live work remains blocked.
+- Added temporary RX CSI callback diagnostics for the first 20 callbacks after `got_ip`, emitted by the serial task. A-test used 802.11b/g only; Uji B restores the default STA protocol and disables AMPDU RX.
+- Moved RX promiscuous mode, CSI callback registration, CSI configuration, and CSI enable to run after `IP_EVENT_STA_GOT_IP`; callback registration is guarded to occur once, while config/enable are reapplied after reconnect.
+- Fixed RX serial-task stack overflow by moving the 8 KiB CSI line buffer to static storage, checking a compile-time worst-case size for 1,024 signed CSI values, and increasing the `csi_serial` task stack to 12 KiB.
+- Corrected receiver CSI source-MAC filter to the TX SoftAP MAC `20:e7:c8:66:e9:cd`; CSI callback, configuration, and enable setup remain before station connect because the API does not require reactivation on connected/got-IP events.
+- Added first ESP-IDF v6.1.1 TX (ESP32) and RX (ESP32-C6) firmware projects, shared lab AP settings, CSI raw-byte queue/logger, and a pyserial capture CLI targeting `data/dataset_v2`; hardware capture and >45 Hz stability remain unverified.
+- Documented the serial CSI row schema, runtime CSI length limitations, verified board identities, firmware build instructions, and capture workflow; added focused capture parser and interval-statistics tests.
 - WiCount dataset clone and verified archive at `analysis/dataset/WiCount/`.
 - Dataset schema, class counts, CSI representation, and limitations audit.
 - CSI visualization notebook and 3D comparison output based on original dataset rows.
