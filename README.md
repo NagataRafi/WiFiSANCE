@@ -102,6 +102,40 @@ WiFiSANSE/
 6. Mulai dari modul `firmware`, `processing`, dan `docs` untuk memvalidasi CSI dan format data milik WiFiSENSE.
 7. Hindari pembuatan firmware, model, backend, atau aplikasi final sebelum kebutuhan dan eksperimen terdokumentasi.
 
+## Capture CSI Perangkat
+
+Jalankan capture dari root repository. Script membaca satu aliran serial RX,
+memvalidasi jumlah kolom berdasarkan `csi_len`, dan menyimpan data mentah tanpa
+mengubah nilai CSI. Sebelum membuka port, operator melihat occupancy, motion
+state, dan folder tujuan, lalu mengetik `Y` untuk mengonfirmasi label. Label
+occupancy berasal dari nama folder `<N> orang`; capture yang foldernya sudah ada
+tidak akan menimpa data.
+
+Contoh satu sesi 3 menit:
+
+```powershell
+python analysis\scripts\capture_csi.py --port COM8 --baud 921600 --occupancy 2 --motion-state diam --duration 180 --live
+```
+
+Default folder hasil adalah
+`data\dataset_v2\<N> orang\capture_YYYYMMDD_HHMMSS\`, berisi:
+
+- `csi_data.csv` — kolom tetap firmware diikuti nilai CSI signed int8 mentah;
+- `capture_log.txt` — event serial dan laporan statistik;
+- `capture_metadata.json` — konfigurasi yang dilaporkan firmware, statistik
+  interval, ringkasan capture, disconnect, dan reboot yang terdeteksi.
+
+Opsi `--live` memakai pembacaan serial yang sama dengan CSV. Grafik menampilkan
+RSSI, heatmap nilai byte CSI menurut indeks byte, dan `mean(abs(byte))` sebagai
+indikator diagnostik. Indikator terakhir bukan amplitude kompleks yang
+terkalibrasi: layout I/Q dan pemetaan byte menjadi subcarrier pada ESP32-C6
+belum tervalidasi. Jika `first_word_invalid=1`, empat byte pertama dikecualikan
+hanya dari indikator grafik; CSV tetap menyimpan semuanya. Nilai byte nol
+dipertahankan apa adanya dan artinya belum diketahui, sehingga tidak boleh
+ditafsirkan sebagai subcarrier tertentu atau CSI yang tidak valid tanpa bukti
+tambahan. Menutup jendela grafik menghentikan capture dengan rapi dan tetap
+menulis data yang sudah diterima.
+
 ## Referensi Dokumentasi
 
 - `PRD.md` — persyaratan produk dan batasan proyek.

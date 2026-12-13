@@ -8,7 +8,8 @@ Dokumen ini merangkum roadmap tiga minggu yang sesuai dengan PRD. Status menggun
 |---|---|---|---|
 | Identifikasi tipe/varian ESP32 TX dan RX | In Progress | Verifikasi hardware dasar | Model board dan kapasitas komunikasi tercatat |
 | Pemilihan toolchain dan konfigurasi firmware | In Progress | Toolchain yang akan dipakai disetujui tim | Toolchain ditulis di dokumentasi dan status siap diuji |
-| Menjalankan TX dan RX | Not Started | Komunikasi dasar berhasil | Data log/status komunikasi tersedia |
+| Implementasi baseline firmware TX/RX dan script capture | Completed | Firmware terbangun dan CSI berhasil dicapture | Build kedua target berhasil; capture serial hardware 60 detik menghasilkan 3.000 baris CSI (~50 Hz), dropped=0 |
+| Menjalankan TX dan RX | Completed | TX frame dapat disniff dan CSI diterima RX | Log TX 501 frame/10 detik; RX melaporkan 50 data frame/detik dan serial CSI dari MAC TX |
 | Proof of concept CSI | Completed | Satu capture CSI tersedia untuk pemeriksaan | File capture yang diberikan berisi 5.030 sampel dan dapat diparse; pengulangan capture dan konfigurasi firmware belum diverifikasi |
 | Audit repository referensi | In Progress | Repository yang relevan dicatat | Daftar repository, modul, lisensi, dan catatan ketersediaan terdokumentasi |
 | Simpan contoh data mentah dan format awal | In Progress | Sampel mentah dipisah dari metadata dan nilai CSI | Sampel dan tabel terstruktur tersedia; semantik payload, timestamp, dan pemetaan CSI masih perlu validasi firmware |

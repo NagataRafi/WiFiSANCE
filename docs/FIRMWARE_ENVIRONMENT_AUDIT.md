@@ -113,3 +113,18 @@ Tidak direkomendasikan memulai firmware ini sebagai Arduino-only. PlatformIO dap
 - [ESP-IDF v5.4 UDP socket client example](https://github.com/espressif/esp-idf/blob/v5.4/examples/protocols/sockets/udp_client/main/udp_client.c)
 
 Contoh `esp-csi` di branch `master` dapat berubah; saat implementasi, catat commit atau tag yang benar-benar dijadikan referensi.
+
+## Update verifikasi lokal — 2026-12-03
+
+ESP-IDF v6.1.1 berhasil diaktifkan melalui
+`C:\Espressif\tools\Microsoft.v6.1.1.PowerShell_profile.ps1`; `idf.py --version`
+melaporkan `ESP-IDF v6.1.1`. Pembacaan read-only dengan `python -m esptool
+--port COM9 chip_id` mengidentifikasi TX sebagai ESP32-D0WD-V3 revisi 3.1,
+MAC `20:e7:c8:66:e9:cc`. Perintah yang sama pada COM8 mengidentifikasi RX
+sebagai ESP32-C6 revisi v0.2, MAC `20:6e:f1:ff:fe:09:2e:fc`. Tidak ada firmware
+yang diflash atau dihapus.
+
+Kedua target chip sudah diketahui. Definisi CSI pada header v6.1.1 telah
+diperiksa untuk ESP32 klasik dan ESP32-C6. Project TX dan RX berhasil
+dikompilasi untuk target masing-masing; panjang CSI runtime dan laju capture
+belum diukur karena firmware tidak diflash.
