@@ -29,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import com.wifisense.app.AppContainer
 import com.wifisense.app.ui.beranda.BerandaScreen
 import com.wifisense.app.ui.beranda.BerandaViewModel
+import com.wifisense.app.ui.detail.DetailRuanganViewModel
 import com.wifisense.app.ui.pengaturan.PengaturanScreen
 import com.wifisense.app.ui.pengaturan.PengaturanViewModel
 import com.wifisense.app.ui.riwayat.RiwayatScreen
@@ -78,7 +79,10 @@ fun WiFiSenseNavigasi(container: AppContainer) {
             modifier = Modifier.padding(padding),
         ) {
             composable(Tab.BERANDA.rute) {
-                BerandaScreen(viewModel { BerandaViewModel(container.repository) })
+                BerandaScreen(
+                    viewModel = viewModel { BerandaViewModel(container.repository) },
+                    detailViewModel = viewModel { DetailRuanganViewModel(container.repository) },
+                )
             }
             composable(Tab.RIWAYAT.rute) {
                 RiwayatScreen(

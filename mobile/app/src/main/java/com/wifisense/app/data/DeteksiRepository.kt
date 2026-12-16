@@ -28,6 +28,12 @@ interface DeteksiRepository {
     suspend fun ambilTerbaru(jumlah: Int): List<Deteksi>
 
     /**
+     * Mengambil hingga [jumlah] baris terbaru untuk [deviceId] beserta profil CSI,
+     * urut dari yang terbaru. Melempar [GagalMemuatException] jika gagal.
+     */
+    suspend fun ambilTerbaruPerangkat(deviceId: String, jumlah: Int = BATAS_PROFIL): List<Deteksi>
+
+    /**
      * Mengambil riwayat dengan `dari <= created_at < sampai` (`null` = tanpa batas),
      * urut dari yang terbaru, maksimal [batas] baris.
      * Melempar [GagalMemuatException] jika gagal.
@@ -39,6 +45,7 @@ interface DeteksiRepository {
 
     companion object {
         const val BATAS_RIWAYAT = 300
+        const val BATAS_PROFIL = 60
     }
 }
 

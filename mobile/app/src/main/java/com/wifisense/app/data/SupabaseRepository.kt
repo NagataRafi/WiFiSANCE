@@ -60,6 +60,19 @@ class SupabaseRepository(
         hasil
     }
 
+    override suspend fun ambilTerbaruPerangkat(deviceId: String, jumlah: Int): List<Deteksi> = aman {
+        val hasil = client.from(TABEL)
+            .select {
+                filter { eq(KOLOM_PERANGKAT, deviceId) }
+                order(KOLOM_WAKTU, Order.DESCENDING)
+                limit(jumlah.toLong())
+            }
+            .decodeList<DeteksiDto>()
+            .mapNotNull { it.keModel() }
+        _statusKoneksi.value = StatusKoneksiDatabase.TERHUBUNG
+        hasil
+    }
+
     override suspend fun ambilRiwayat(dari: Instant?, sampai: Instant?, batas: Int): List<Deteksi> = aman {
         val hasil = client.from(TABEL)
             .select {
@@ -144,6 +157,7 @@ class SupabaseRepository(
     private companion object {
         const val TABEL = "deteksi"
         const val KOLOM_WAKTU = "created_at"
+        const val KOLOM_PERANGKAT = "device_id"
         const val PESAN_JARINGAN = "Tidak dapat terhubung ke server. Periksa koneksi internet Anda."
     }
 }

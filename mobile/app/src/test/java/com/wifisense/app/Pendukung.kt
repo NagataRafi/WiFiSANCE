@@ -47,6 +47,11 @@ class RepositoryPalsu(
         return data.sortedByDescending { it.createdAt }.take(jumlah)
     }
 
+    override suspend fun ambilTerbaruPerangkat(deviceId: String, jumlah: Int): List<Deteksi> {
+        error?.let { throw GagalMemuatException(it) }
+        return data.filter { it.deviceId == deviceId }.sortedByDescending { it.createdAt }.take(jumlah)
+    }
+
     override suspend fun ambilRiwayat(dari: Instant?, sampai: Instant?, batas: Int): List<Deteksi> {
         error?.let { throw GagalMemuatException(it) }
         permintaanRiwayat = dari to sampai
@@ -70,12 +75,16 @@ fun deteksi(
     waktu: String,
     jumlah: Int? = 1,
     terisi: Boolean = (jumlah ?: 0) > 0,
-    confidence: Double = 90.0,
+    confidence: Double? = 90.0,
     rssi: Int? = -60,
     rateHz: Double? = 10.0,
     statusSinyal: StatusSinyal = StatusSinyal.OK,
     versiModel: String = "v0.1-test",
     mode: ModeDeteksi = ModeDeteksi.LIVE,
+    deviceId: String = "esp32-test",
+    profilAmp: List<Double>? = null,
+    profilVar: List<Double>? = null,
+    probJumlah: List<Double>? = null,
 ) = Deteksi(
     id = id,
     createdAt = Instant.parse(waktu),
@@ -87,5 +96,8 @@ fun deteksi(
     statusSinyal = statusSinyal,
     versiModel = versiModel,
     mode = mode,
-    deviceId = "esp32-test",
+    deviceId = deviceId,
+    profilAmp = profilAmp,
+    profilVar = profilVar,
+    probJumlah = probJumlah,
 )

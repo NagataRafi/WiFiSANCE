@@ -30,6 +30,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,6 +54,8 @@ import com.wifisense.app.data.StatusKoneksiDatabase
 import com.wifisense.app.data.StatusSinyal
 import com.wifisense.app.data.StatusTampilan
 import com.wifisense.app.ui.UiState
+import com.wifisense.app.ui.detail.DetailRuanganSheet
+import com.wifisense.app.ui.detail.DetailRuanganViewModel
 import com.wifisense.app.ui.komponen.ChipStatus
 import com.wifisense.app.ui.komponen.GrafikGaris
 import com.wifisense.app.ui.komponen.IndikatorStatusTampilan
@@ -69,9 +74,13 @@ import java.util.Locale
 
 /** Layar Beranda yang terhubung ke [BerandaViewModel] dan lifecycle aktif layar. */
 @Composable
-fun BerandaScreen(viewModel: BerandaViewModel) {
+fun BerandaScreen(
+    viewModel: BerandaViewModel,
+    detailViewModel: DetailRuanganViewModel? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    var tampilkanDetail by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -88,7 +97,29 @@ fun BerandaScreen(viewModel: BerandaViewModel) {
         }
     }
 
-    BerandaKonten(state = state, onCobaLagi = viewModel::cobaLagi)
+    BerandaKonten(
+        state = state,
+        onCobaLagi = viewModel::cobaLagi,
+        onBukaDetail = {
+            val berhasil = state.konten as? UiState.Berhasil
+            if (berhasil != null) {
+                tampilkanDetail = true
+                detailViewModel?.buka(berhasil.data.terbaru.deviceId, berhasil.data.terbaru)
+            }
+        },
+    )
+
+    if (tampilkanDetail && detailViewModel != null) {
+        val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+        DetailRuanganSheet(
+            state = detailState,
+            onPilihLapisan = detailViewModel::pilihLapisan,
+            onTutup = {
+                tampilkanDetail = false
+                detailViewModel.tutup()
+            },
+        )
+    }
 }
 
 /** Isi layar Beranda tanpa ViewModel (dipakai juga oleh @Preview). */
@@ -96,6 +127,7 @@ fun BerandaScreen(viewModel: BerandaViewModel) {
 fun BerandaKonten(
     state: BerandaUiState,
     onCobaLagi: () -> Unit,
+    onBukaDetail: () -> Unit = {},
     zona: ZoneId = ZoneId.systemDefault(),
 ) {
     KerangkaLayar(
@@ -129,6 +161,7 @@ fun BerandaKonten(
                 statusDatabase = state.statusDatabase,
                 pesanKoneksiDatabase = state.pesanKoneksiDatabase,
                 onCobaLagi = onCobaLagi,
+                onBukaDetail = onBukaDetail,
                 zona = zona,
             )
         }
@@ -142,6 +175,7 @@ private fun IsiBeranda(
     statusDatabase: StatusKoneksiDatabase,
     pesanKoneksiDatabase: String?,
     onCobaLagi: () -> Unit,
+    onBukaDetail: () -> Unit,
     zona: ZoneId,
 ) {
     val terbaru = data.terbaru
@@ -183,6 +217,7 @@ private fun IsiBeranda(
             jumlahOrang = terbaru.jumlahOrang,
             terisi = terbaru.terisi,
             dataLama = dataLama,
+            onKlikStatusRuangan = onBukaDetail,
         )
 
         Text(
@@ -225,9 +260,9 @@ private fun IsiBeranda(
         KartuKecil(
             ikon = Icons.Filled.VerifiedUser,
             warnaIkon = Warna.HijauTua,
-            judul = "Confidence",
-            nilai = String.format(Locale.ROOT, "%.1f%%", terbaru.confidence),
-            keterangan = if (dataLama) "Data terakhir" else null,
+            judul = "Probabilitas model",
+            nilai = terbaru.confidence?.let { String.format(Locale.ROOT, "%.1f%%", it) } ?: "-",
+            keterangan = if (dataLama) "Bukan akurasi • Data terakhir" else "Bukan akurasi",
             modifier = Modifier
                 .fillMaxWidth()
                 .alpha(alphaData),

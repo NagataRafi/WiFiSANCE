@@ -32,6 +32,11 @@ class DemoRepository(
         data.takeLast(jumlah).asReversed()
     }
 
+    override suspend fun ambilTerbaruPerangkat(deviceId: String, jumlah: Int): List<Deteksi> = kunci.withLock {
+        sinkronkan()
+        data.asReversed().filter { it.deviceId == deviceId }.take(jumlah)
+    }
+
     override suspend fun ambilRiwayat(dari: Instant?, sampai: Instant?, batas: Int): List<Deteksi> = kunci.withLock {
         sinkronkan()
         data.filter { (dari == null || !it.createdAt.isBefore(dari)) && (sampai == null || it.createdAt.isBefore(sampai)) }
@@ -84,6 +89,23 @@ class DemoRepository(
         val sebelumnya = data.lastOrNull()?.let { it.jumlahOrang ?: if (it.terisi) 1 else 0 } ?: 0
         val perkiraan = jumlahBerikut(sebelumnya, acak)
         val sembunyikanJumlah = acak.nextInt(4) == 0
+        val indeksLangkah = idBerikut.toInt()
+        val profilAmpSintetis = List(DeteksiDto.PANJANG_PROFIL) { sub ->
+            val dasar = 14.0 + perkiraan * 3.0 + kotlin.math.sin((indeksLangkah * 0.25) + sub * 0.18) * 4.5
+            (dasar + acak.nextDouble(-1.2, 1.2)).coerceAtLeast(0.5)
+        }
+        val profilVarSintetis = List(DeteksiDto.PANJANG_PROFIL) { sub ->
+            val dasarVar = 1.2 + perkiraan * 0.9 + kotlin.math.cos((indeksLangkah * 0.2) + sub * 0.15) * 0.8
+            (dasarVar + acak.nextDouble(0.0, 0.7)).coerceAtLeast(0.1)
+        }
+        val probJumlahSintetis = if (sembunyikanJumlah) {
+            null
+        } else {
+            val mentah = List(DeteksiDto.PANJANG_PROB_JUMLAH) { kelas ->
+                if (kelas == perkiraan) 0.7 else 0.1
+            }
+            mentah
+        }
         data += Deteksi(
             id = idBerikut++,
             createdAt = waktu,
@@ -96,6 +118,9 @@ class DemoRepository(
             versiModel = VERSI_MODEL_DEMO,
             mode = ModeDeteksi.SINTETIS,
             deviceId = ID_PERANGKAT,
+            profilAmp = profilAmpSintetis,
+            profilVar = profilVarSintetis,
+            probJumlah = probJumlahSintetis,
         )
     }
 

@@ -3,8 +3,11 @@
 Aplikasi Android untuk menampilkan jumlah orang di dalam ruangan. Datanya dideteksi oleh
 ESP32 berbasis Wi-Fi CSI, lalu disimpan di Supabase.
 
-- **Beranda**: jumlah orang (realtime), status ruangan Terisi/Kosong, kekuatan sinyal,
-  confidence, grafik 7 data terakhir, dan status ESP32 Online/Offline.
+- **Beranda**: status hunian (realtime), chip `Ruangan Terisi` / `Ruangan Kosong` yang dapat diklik untuk membuka sheet **Detail Ruangan**, kekuatan sinyal, laju data, probabilitas model (`Bukan akurasi`, tampil `-` jika `null`), grafik 7 data terakhir, dan status tampilan `Live` / `Dijeda` / `Offline`.
+- **Detail Ruangan (ModalBottomSheet)**:
+  - **Jumlah orang**: menampilkan angka eksperimental dan batang probabilitas `0..3` orang jika tersedia, atau keterangan bahwa model saat ini hanya membedakan ada atau tidaknya orang ketika `jumlah_orang` bernilai `null`.
+  - **Heatmap sinyal CSI**: 56 subcarrier × 60 kolom pembaruan terakhir digambar langsung dengan Compose `Canvas` (lapisan `Amplitudo` dari `profil_amp` dan `Variasi` dari `profil_var`, skala persentil 5–95 dengan palet biru tua → hijau → kuning, kolom tanpa profil berwarna abu-abu). Diperbarui dari aliran Realtime setelah memuat 60 baris awal perangkat.
+  - **Kualitas sinyal**: status tampilan, laju data, dan RSSI. Jika `Offline` atau belum ada data profil, menampilkan pesan `Belum ada data profil sinyal`.
 - **Riwayat**: daftar deteksi per tanggal (default hari ini; bisa juga "Semua"),
   tarik ke bawah untuk refresh.
 - **Pengaturan**: status koneksi, info ESP32, tombol "Tes Koneksi", dan versi aplikasi.
@@ -37,6 +40,7 @@ app/src/main/java/com/wifisense/app/
     ├── UiState.kt           # Memuat / Berhasil / Kosong / Gagal
     ├── theme/Theme.kt
     ├── komponen/            # header, kartu, chip, grafik garis
+    ├── detail/              # DetailRuanganSheet, DetailRuanganViewModel, HeatmapCsi (Canvas)
     ├── beranda/             # BerandaScreen + BerandaViewModel
     ├── riwayat/             # RiwayatScreen + RiwayatViewModel
     ├── pengaturan/          # PengaturanScreen + PengaturanViewModel
