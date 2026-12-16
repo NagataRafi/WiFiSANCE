@@ -1,0 +1,55 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Siapkan gradlew
+        working-directory: mobile
+        run: sed -i 's/\r$//' gradlew && chmod +x gradlew
+
+      - name: Unit test
+        working-directory: mobile
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build APK debug
+        working-directory: mobile
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Ganti nama berkas APK
+        run: |
+          APK_PATH=$(find mobile/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "APK debug tidak ditemukan" >&2
+            exit 1
+          fi
+          cp "$APK_PATH" "wifisense-${GITHUB_REF_NAME}-debug.apk"
+
+      - name: Buat GitHub Release (draft prerelease)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "wifisense-${GITHUB_REF_NAME}-debug.apk" \
+            --title "WiFiSENSE ${GITHUB_REF_NAME}" \
+            --notes "Build debug, belum ditandatangani. Model deteksi masih dalam validasi." \
+            --draft \
+            --prerelease
