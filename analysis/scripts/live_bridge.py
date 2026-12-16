@@ -96,6 +96,26 @@ class ProbabilitySmoother:
         return p_occ, occupied, confidence
 
 
+def extract_subcarrier_profiles(
+    feat: np.ndarray, n_active: int
+) -> tuple[list[float] | None, list[float] | None]:
+    """Slice mean and std per active subcarrier from ``window_features`` vector.
+
+    Returns ``(profil_amp, profil_var)`` rounded to 1 and 2 decimals respectively,
+    or ``(None, None)`` if any value is non-finite or length mismatches.
+    """
+    arr = np.asarray(feat, dtype=np.float64)
+    if arr.ndim != 1 or arr.size < 2 * n_active or n_active <= 0:
+        return None, None
+    means = arr[:n_active]
+    stds = arr[n_active : 2 * n_active]
+    if not (np.all(np.isfinite(means)) and np.all(np.isfinite(stds))):
+        return None, None
+    profil_amp = [round(float(x), 1) for x in means]
+    profil_var = [round(float(x), 2) for x in stds]
+    return profil_amp, profil_var
+
+
 def build_payload(
     *,
     device_id: str,
@@ -106,23 +126,33 @@ def build_payload(
     signal_status: str,
     model_version: str,
     mode: str,
+    profil_amp: list[float] | None = None,
+    profil_var: list[float] | None = None,
+    include_profile: bool = True,
 ) -> dict[str, Any]:
     """Build a row payload matching the Supabase ``deteksi`` table."""
     if signal_status not in ("ok", "gap", "offline"):
         raise ValueError(f"Invalid signal_status: {signal_status}")
     if mode not in ("replay", "live", "synthetic"):
         raise ValueError(f"Invalid mode: {mode}")
-    return {
+    is_non_ok = signal_status in ("gap", "offline")
+    payload: dict[str, Any] = {
         "device_id": device_id,
         "occupied": bool(occupied),
         "jumlah_orang": None,
-        "confidence": None if signal_status in ("gap", "offline") else confidence,
+        # Disiapkan untuk model estimasi jumlah orang (0, 1, 2, 3) yang belum tersedia.
+        "prob_jumlah": None,
+        "confidence": None if is_non_ok else confidence,
         "rssi": rssi,
         "rate_hz": round(float(rate_hz), 1),
         "signal_status": signal_status,
         "model_version": model_version,
         "mode": mode,
     }
+    if include_profile:
+        payload["profil_amp"] = None if is_non_ok else profil_amp
+        payload["profil_var"] = None if is_non_ok else profil_var
+    return payload
 
 
 def compute_window_metrics(t_win: np.ndarray, rssi_win: np.ndarray) -> tuple[int | None, float]:
@@ -610,6 +640,7 @@ class BridgeProcessor:
         device_id: str,
         mode: str,
         smooth: int = 3,
+        include_profile: bool = True,
         truth_logger: TruthLogger | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -617,6 +648,7 @@ class BridgeProcessor:
         self.poster = poster
         self.device_id = device_id
         self.mode = mode
+        self.include_profile = bool(include_profile)
         self.truth_logger = truth_logger
         self.clock = clock
 
@@ -644,6 +676,7 @@ class BridgeProcessor:
         self.reboot_count = 0
 
         self.latencies_ms: list[float] = []
+        self.payload_sizes_bytes: list[int] = []
         self.last_latency_report = self.clock()
 
     def _emit_payload(
@@ -654,6 +687,8 @@ class BridgeProcessor:
         dev_t: float | None,
         p_occ: float | None,
     ) -> None:
+        payload_bytes = len(json.dumps(payload).encode("utf-8"))
+        self.payload_sizes_bytes.append(payload_bytes)
         self.poster.send_with_retry(payload)
         post_done_t = self.clock()
         self.latencies_ms.append((post_done_t - wall_recv_t) * 1000.0)
@@ -678,11 +713,16 @@ class BridgeProcessor:
             arr_lat = np.asarray(self.latencies_ms, dtype=np.float64)
             med_ms = float(np.median(arr_lat))
             p95_ms = float(np.percentile(arr_lat, 95))
+            avg_payload_bytes = float(np.mean(self.payload_sizes_bytes))
             print(
                 f"[LATENCY-LAPTOP] n={len(self.latencies_ms)} median={med_ms:.1f}ms "
                 f"p95={p95_ms:.1f}ms (sisi laptop saja, bukan sampai layar ponsel)"
             )
+            print(
+                f"[PAYLOAD-SIZE] n={len(self.payload_sizes_bytes)} avg={avg_payload_bytes:.1f} bytes"
+            )
             self.latencies_ms.clear()
+            self.payload_sizes_bytes.clear()
             self.last_latency_report = post_done_t
 
     def handle_idle(self, now_wall: float | None = None) -> None:
@@ -703,6 +743,7 @@ class BridgeProcessor:
                     signal_status="offline",
                     model_version=self.model_version,
                     mode=self.mode,
+                    include_profile=self.include_profile,
                 )
                 self._emit_payload(payload, wall_recv_t=now, dev_t=self.prev_dev_t, p_occ=None)
                 self.offline_sent = True
@@ -722,6 +763,7 @@ class BridgeProcessor:
                     signal_status="gap",
                     model_version=self.model_version,
                     mode=self.mode,
+                    include_profile=self.include_profile,
                 )
                 self._emit_payload(payload, wall_recv_t=now, dev_t=self.prev_dev_t, p_occ=None)
                 self.last_silence_gap_sent_wall = now
@@ -786,6 +828,11 @@ class BridgeProcessor:
                 proba = float(self.model.predict_proba(feat.reshape(1, -1))[0, self.class1_idx])
                 p_occ_val, occupied, confidence = self.smoother.update(proba)
                 self.last_valid_occupied = occupied
+                profil_amp, profil_var = (
+                    extract_subcarrier_profiles(feat, len(self.active_idx))
+                    if self.include_profile
+                    else (None, None)
+                )
                 payload = build_payload(
                     device_id=self.device_id,
                     occupied=occupied,
@@ -795,6 +842,9 @@ class BridgeProcessor:
                     signal_status="ok",
                     model_version=self.model_version,
                     mode=self.mode,
+                    profil_amp=profil_amp,
+                    profil_var=profil_var,
+                    include_profile=self.include_profile,
                 )
             elif self.last_valid_occupied is not None:
                 payload = build_payload(
@@ -806,6 +856,7 @@ class BridgeProcessor:
                     signal_status="gap",
                     model_version=self.model_version,
                     mode=self.mode,
+                    include_profile=self.include_profile,
                 )
 
             if payload is not None:
@@ -837,7 +888,7 @@ class BridgeProcessor:
                 self.truth_logger.close()
 
 
-def run_check(poster: SupabasePoster) -> int:
+def run_check(poster: SupabasePoster, *, include_profile: bool = True) -> int:
     """Send one connection-test row and print HTTP status."""
     payload = build_payload(
         device_id="conn-test",
@@ -848,6 +899,7 @@ def run_check(poster: SupabasePoster) -> int:
         signal_status="ok",
         model_version="conn-test",
         mode="synthetic",
+        include_profile=include_profile,
     )
     ok, status, msg = poster.send_with_retry(payload)
     print(f"[CHECK] ok={ok} http_status={status} detail={msg}")
@@ -891,6 +943,7 @@ def run_bridge(args: argparse.Namespace, poster: SupabasePoster) -> int:
         device_id=args.device_id,
         mode=mode,
         smooth=args.smooth,
+        include_profile=not args.no_profile,
         truth_logger=truth_logger,
     )
     processor.process_stream(source)
@@ -926,6 +979,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--truth-occupied", type=int, choices=[0, 1], default=None)
     parser.add_argument("--truth-note", type=str, default="")
+    parser.add_argument(
+        "--no-profile",
+        action="store_true",
+        help="Jangan kirim kolom profil_amp dan profil_var ke Supabase.",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--check", action="store_true")
     return parser.parse_args(argv)
@@ -950,7 +1008,7 @@ def main(argv: list[str] | None = None) -> int:
 
     poster = SupabasePoster(supabase_url, secret_key, dry_run=args.dry_run)
     if args.check:
-        return run_check(poster)
+        return run_check(poster, include_profile=not args.no_profile)
 
     if not args.source:
         print(

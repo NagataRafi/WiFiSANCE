@@ -51,6 +51,7 @@
 - Moved Kaggle scikit-learn 1.6.1 model artifacts to `models/kaggle_sklearn161/` (ignored in `.gitignore`), added local retraining script `analysis/scripts/train_pilot_model.py` using shared `wifisense_features.py` with golden parity verification, and documented local retraining in `docs/LIVE_BRIDGE.md`.
 - Implemented live ESP32 `SerialSource` (DTR/RTS disabled before `open()`, strict 136-column CSI validation, auto-reconnect, reboot detection, 3s gap / 10s offline handling), `--list-ports`, and `--truth-occupied` / `--truth-note` local logging (`data/live_logs/`, ignored in `.gitignore`) in `analysis/scripts/live_bridge.py`, with unit tests and updated `docs/LIVE_BRIDGE.md`.
 - Updated the Android app under `mobile/` for the new `public.deteksi` Supabase schema (`occupied`, nullable `jumlah_orang`, `rate_hz`, `signal_status`, `model_version`, `mode`, 10-second offline / `LIVE`-`DIJEDA`-`OFFLINE` handling, updated unit tests, `mobile/.gitattributes`, and read-only RLS schema/docs) and added `.github/workflows/android-ci.yml` for GitHub Actions unit tests and debug APK builds (not yet executed locally).
+- Extended `analysis/scripts/live_bridge.py` payload with `profil_amp`, `profil_var` (derived from `wifisense_features.py` mean/std slices for active subcarriers, `null` on `gap`/`offline`/non-finite), and `prob_jumlah` (`null`, reserved for future multi-class people-count model), plus `--no-profile`, 60-second average payload size logging, unit tests, and updated `docs/LIVE_BRIDGE.md`.
 
 ### Planned
 

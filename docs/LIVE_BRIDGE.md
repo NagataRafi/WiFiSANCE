@@ -50,8 +50,18 @@ Opsi tambahan:
 - `--device-id`: ID perangkat (bawaan `esp32-rx-01`).
 - `--mode-override`: menimpa kolom `mode` (`replay`, `live`, atau `synthetic`).
 - `--model-dir`: lokasi `model.joblib` dan `model_meta.json` (bawaan `models`).
+- `--no-profile`: menonaktifkan pengiriman kolom `profil_amp` dan `profil_var` ke Supabase untuk menghemat ukuran payload.
 
-### 4. Mode Serial (ESP32 Receiver)
+### 4. Kolom Profil Heatmap & Ukuran Payload
+
+Pada setiap window valid (`signal_status: "ok"`), kecuali `--no-profile` diaktifkan, skrip menyertakan:
+- `profil_amp`: array rata-rata amplitudo per subcarrier aktif (dibulatkan 1 desimal) sepanjang `active_subcarrier_idx` di `model_meta.json`.
+- `profil_var`: array simpangan baku per subcarrier aktif (dibulatkan 2 desimal) dari vektor fitur yang sama.
+- Jika ada nilai tidak finit, atau pada window `gap` / `offline`, kedua kolom dikirim `null`.
+- `prob_jumlah`: selalu dikirim `null` (disiapkan untuk model estimasi jumlah orang `0, 1, 2, 3` yang belum ada).
+- Setiap 60 detik, skrip mencetak ukuran rata-rata payload (byte) bersama ringkasan latensi sisi laptop.
+
+### 5. Mode Serial (ESP32 Receiver)
 
 Periksa port serial yang tersedia terlebih dahulu:
 

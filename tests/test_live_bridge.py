@@ -26,12 +26,15 @@ EXPECTED_PAYLOAD_KEYS = {
     "device_id",
     "occupied",
     "jumlah_orang",
+    "prob_jumlah",
     "confidence",
     "rssi",
     "rate_hz",
     "signal_status",
     "model_version",
     "mode",
+    "profil_amp",
+    "profil_var",
 }
 
 
@@ -139,6 +142,7 @@ class TestLiveBridge(unittest.TestCase):
         )
         self.assertEqual(set(ok_payload.keys()), EXPECTED_PAYLOAD_KEYS)
         self.assertIsNone(ok_payload["jumlah_orang"])
+        self.assertIsNone(ok_payload["prob_jumlah"])
         self.assertGreaterEqual(ok_payload["confidence"], 0.0)
         self.assertLessEqual(ok_payload["confidence"], 100.0)
         self.assertIn(ok_payload["signal_status"], ("ok", "gap"))
@@ -153,10 +157,15 @@ class TestLiveBridge(unittest.TestCase):
             signal_status="gap",
             model_version="pilot-v2-rf-binary",
             mode="live",
+            profil_amp=[10.0, 20.0],
+            profil_var=[1.0, 2.0],
         )
         self.assertEqual(set(gap_payload.keys()), EXPECTED_PAYLOAD_KEYS)
         self.assertIsNone(gap_payload["jumlah_orang"])
+        self.assertIsNone(gap_payload["prob_jumlah"])
         self.assertIsNone(gap_payload["confidence"])
+        self.assertIsNone(gap_payload["profil_amp"])
+        self.assertIsNone(gap_payload["profil_var"])
         self.assertEqual(gap_payload["signal_status"], "gap")
 
     def test_05_env_parser_never_prints_values(self) -> None:
@@ -382,6 +391,108 @@ class TestLiveBridge(unittest.TestCase):
                 ],
             )
             self.assertEqual(len(df_log), 3)
+
+    def test_10_subcarrier_profiles_rounding_nonfinite_gap_and_no_profile(self) -> None:
+        # 1. Profile length and rounding from window_features output
+        n_active = 56
+        means = np.linspace(10.1234, 25.6789, n_active)
+        stds = np.linspace(1.2345, 3.4567, n_active)
+        iqrs = np.zeros(n_active)
+        feat = np.concatenate([means, stds, iqrs])
+
+        p_amp, p_var = lb.extract_subcarrier_profiles(feat, n_active)
+        self.assertIsNotNone(p_amp)
+        self.assertIsNotNone(p_var)
+        self.assertEqual(len(p_amp), n_active)
+        self.assertEqual(len(p_var), n_active)
+        self.assertEqual(p_amp, [round(float(x), 1) for x in means])
+        self.assertEqual(p_var, [round(float(x), 2) for x in stds])
+
+        # 2. Non-finite values yield None for both profil_amp and profil_var
+        feat_nan = feat.copy()
+        feat_nan[5] = np.nan
+        self.assertEqual(lb.extract_subcarrier_profiles(feat_nan, n_active), (None, None))
+
+        feat_inf = feat.copy()
+        feat_inf[n_active + 3] = np.inf
+        self.assertEqual(lb.extract_subcarrier_profiles(feat_inf, n_active), (None, None))
+
+        # 3. End-to-end BridgeProcessor: ok vs gap vs --no-profile
+        class DummyModel:
+            classes_ = np.array([0, 1])
+
+            def predict_proba(self, X: np.ndarray) -> np.ndarray:
+                return np.array([[0.3, 0.7]])
+
+        class RecordingPoster(lb.SupabasePoster):
+            def __init__(self) -> None:
+                super().__init__("", "", dry_run=True)
+                self.sent: list[dict] = []
+
+            def send_with_retry(self, payload: dict) -> tuple[bool, int | None, str]:
+                self.sent.append(payload)
+                return True, 200, "ok"
+
+        active_idx = list(range(4, 32)) + list(range(33, 61))  # 56 active subcarriers
+        meta = {
+            "window_s": 1.0,
+            "step_s": 1.0,
+            "min_samples": 10,
+            "max_gap_s": 0.5,
+            "active_subcarrier_idx": active_idx,
+            "model_version": "test-bin",
+        }
+        raw_sample = np.full(128, 12.0, dtype=np.float64)
+
+        # With profiles enabled (default)
+        poster_on = RecordingPoster()
+        proc_on = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster_on,
+            device_id="esp32-test",
+            mode="replay",
+            smooth=1,
+            include_profile=True,
+        )
+        for i in range(25):
+            proc_on.handle_sample(i * 0.05, -70.0, raw_sample, 100.0 + i * 0.05)
+        self.assertEqual(len(poster_on.sent), 1)
+        ok_row = poster_on.sent[0]
+        self.assertEqual(ok_row["signal_status"], "ok")
+        self.assertIsNone(ok_row["prob_jumlah"])
+        self.assertEqual(len(ok_row["profil_amp"]), len(active_idx))
+        self.assertEqual(len(ok_row["profil_var"]), len(active_idx))
+
+        # Trigger gap (next step has < min_samples) -> profil_amp and profil_var must be None
+        proc_on.handle_sample(2.5, -70.0, raw_sample, 102.5)
+        self.assertGreaterEqual(len(poster_on.sent), 2)
+        gap_row = poster_on.sent[-1]
+        self.assertEqual(gap_row["signal_status"], "gap")
+        self.assertIsNone(gap_row["profil_amp"])
+        self.assertIsNone(gap_row["profil_var"])
+        self.assertIsNone(gap_row["prob_jumlah"])
+
+        # With --no-profile (include_profile=False) -> profiles not sent
+        args_no_prof = lb.parse_args(["--source", "replay", "--no-profile"])
+        self.assertTrue(args_no_prof.no_profile)
+        poster_off = RecordingPoster()
+        proc_off = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster_off,
+            device_id="esp32-test",
+            mode="replay",
+            smooth=1,
+            include_profile=not args_no_prof.no_profile,
+        )
+        for i in range(25):
+            proc_off.handle_sample(i * 0.05, -70.0, raw_sample, 100.0 + i * 0.05)
+        self.assertEqual(len(poster_off.sent), 1)
+        no_prof_row = poster_off.sent[0]
+        self.assertNotIn("profil_amp", no_prof_row)
+        self.assertNotIn("profil_var", no_prof_row)
+        self.assertIsNone(no_prof_row["prob_jumlah"])
 
 
 if __name__ == "__main__":
