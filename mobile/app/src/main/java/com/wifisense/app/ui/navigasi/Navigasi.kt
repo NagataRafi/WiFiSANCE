@@ -80,7 +80,13 @@ fun WiFiSenseNavigasi(container: AppContainer) {
         ) {
             composable(Tab.BERANDA.rute) {
                 BerandaScreen(
-                    viewModel = viewModel { BerandaViewModel(container.repository) },
+                    viewModel = viewModel {
+                        BerandaViewModel(
+                            repository = container.repository,
+                            notifikasiDeteksi = container.notifikasiDeteksi,
+                            preferensiNotifikasi = container.preferensiNotifikasi,
+                        )
+                    },
                     detailViewModel = viewModel { DetailRuanganViewModel(container.repository) },
                 )
             }
@@ -92,7 +98,12 @@ fun WiFiSenseNavigasi(container: AppContainer) {
             }
             composable(Tab.PENGATURAN.rute) {
                 PengaturanScreen(
-                    viewModel = viewModel { PengaturanViewModel(container.repository) },
+                    viewModel = viewModel {
+                        PengaturanViewModel(
+                            repository = container.repository,
+                            preferensiNotifikasi = container.preferensiNotifikasi,
+                        )
+                    },
                     versiAplikasi = container.versiAplikasi,
                 )
             }

@@ -1,9 +1,12 @@
 package com.wifisense.app.ui
 
 import com.wifisense.app.AturanDispatcherMain
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import com.wifisense.app.RepositoryPalsu
 import com.wifisense.app.data.ModeDeteksi
 import com.wifisense.app.deteksi
+import com.wifisense.app.notifikasi.PreferensiNotifikasiMemori
 import com.wifisense.app.ui.pengaturan.InfoPerangkat
 import com.wifisense.app.ui.pengaturan.PengaturanViewModel
 import com.wifisense.app.ui.pengaturan.StatusKoneksi
@@ -89,5 +92,24 @@ class PengaturanViewModelTest {
         vm.tesKoneksi() // setelah selesai boleh dites lagi
         runCurrent()
         assertEquals(2, repo.jumlahPanggilanTerbaru)
+    }
+
+    @Test
+    fun toggleNotifikasi_menyimpanPreferensiDanMemperbaruiState() = runTest(main.dispatcher) {
+        val prefs = PreferensiNotifikasiMemori(awal = true)
+        val vm = PengaturanViewModel(RepositoryPalsu(), preferensiNotifikasi = prefs)
+        runCurrent()
+        assertTrue(vm.state.value.notifikasiAktif)
+
+        vm.ubahNotifikasiAktif(false)
+        runCurrent()
+        assertFalse(vm.state.value.notifikasiAktif)
+        assertFalse(prefs.aktif.value)
+
+        vm.ubahNotifikasiAktif(true)
+        runCurrent()
+        assertTrue(vm.state.value.notifikasiAktif)
+        assertTrue(prefs.aktif.value)
+        vm.viewModelScope.cancel()
     }
 }
