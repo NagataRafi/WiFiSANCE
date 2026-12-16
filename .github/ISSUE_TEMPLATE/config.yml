@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Laporkan kerentanan (privat)
+    url: https://github.com/NagataRafi/WiFiSENSE/security/advisories/new
+    about: Laporkan celah keamanan secara privat (jangan membuka issue publik untuk kerentanan).

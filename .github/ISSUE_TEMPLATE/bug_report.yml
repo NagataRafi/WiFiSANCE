@@ -1,0 +1,47 @@
+name: Laporan Bug
+description: Laporkan kesalahan pada firmware, skrip jembatan, model, aplikasi Android, atau dokumentasi.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: dropdown
+    id: komponen
+    attributes:
+      label: Komponen
+      options:
+        - firmware
+        - skrip jembatan
+        - model
+        - aplikasi
+        - dokumentasi
+        - data
+    validations:
+      required: true
+  - type: textarea
+    id: ringkasan
+    attributes:
+      label: Deskripsi masalah
+      description: Jelaskan perilaku yang terjadi dan perilaku yang diharapkan.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduksi
+    attributes:
+      label: Langkah reproduksi
+      placeholder: |
+        1. Jalankan perintah ...
+        2. Amati keluaran ...
+    validations:
+      required: true
+  - type: textarea
+    id: lingkungan
+    attributes:
+      label: Informasi lingkungan
+      description: OS, versi Python / ESP-IDF / Android, board ESP32, atau versi aplikasi.
+  - type: checkboxes
+    id: konfirmasi
+    attributes:
+      label: Daftar periksa
+      options:
+        - label: Saya memastikan laporan ini tidak memuat kunci rahasia (.env, local.properties, atau SUPABASE_SECRET_KEY).
+          required: true

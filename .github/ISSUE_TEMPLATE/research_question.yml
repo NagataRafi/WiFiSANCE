@@ -1,0 +1,59 @@
+name: Pertanyaan Riset & Eksperimen
+description: Diskusi terkait validasi sinyal CSI, protokol pengambilan data, atau eksperimen model.
+title: "[Riset]: "
+labels:
+  - research
+body:
+  - type: dropdown
+    id: komponen
+    attributes:
+      label: Komponen
+      options:
+        - firmware
+        - skrip jembatan
+        - model
+        - aplikasi
+        - dokumentasi
+        - data
+    validations:
+      required: true
+  - type: input
+    id: ruangan
+    attributes:
+      label: Ruangan / kondisi lingkungan
+      description: Jelaskan ukuran, tata letak, jarak TX–RX, atau kondisi pengujian (tanpa informasi identitas pribadi).
+      placeholder: "Contoh: ruang kelas 6x7 m, jarak TX-RX 3 m, tanpa halangan"
+    validations:
+      required: true
+  - type: input
+    id: chip
+    attributes:
+      label: Chip TX dan RX
+      placeholder: "Contoh: TX ESP32-D0WD-V3, RX ESP32-C6 (ESP-IDF v6.1.1)"
+    validations:
+      required: true
+  - type: input
+    id: versi_model
+    attributes:
+      label: Versi model
+      placeholder: "Contoh: pilot-v2-rf-binary-local atau belum memakai model"
+    validations:
+      required: true
+  - type: dropdown
+    id: jenis_data
+    attributes:
+      label: Jenis data
+      options:
+        - data perangkat asli (ESP32)
+        - data sintetis (data/synthetic)
+        - dataset eksternal (mis. WiCount)
+        - belum ada data
+    validations:
+      required: true
+  - type: textarea
+    id: pertanyaan
+    attributes:
+      label: Pertanyaan atau hipotesis eksperimen
+      description: Jelaskan pertanyaan riset, metode evaluasi, atau kendala yang diamati. Jangan mengklaim akurasi tanpa bukti validasi.
+    validations:
+      required: true
