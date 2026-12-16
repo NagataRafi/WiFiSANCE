@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WiFiSENSE</string>
+    <string name="tentang_judul">Tentang Aplikasi</string>
+    <string name="tentang_label_nama">Nama</string>
+    <string name="tentang_nilai_nama">WiFiSENSE</string>
+    <string name="tentang_label_versi">Versi</string>
+    <string name="tentang_label_lisensi">Lisensi</string>
+    <string name="tentang_nilai_lisensi">Apache-2.0</string>
+    <string name="tentang_label_kode_sumber">Kode sumber</string>
+    <string name="tentang_teks_kode_sumber">github.com/NagataRafi/WiFiSANCE</string>
+    <string name="tentang_url_kode_sumber">https://github.com/NagataRafi/WiFiSANCE</string>
+    <string name="tentang_paragraf_1">Prototipe pemantau hunian ruangan tanpa kamera berbasis Wi-Fi CSI dengan ESP32 dan Supabase. Saat ini aplikasi menampilkan perkiraan ada atau tidaknya orang beserta data sinyal. Model masih dalam tahap validasi dan akurasinya belum teruji, sehingga hasilnya belum dapat dijadikan dasar keputusan.</string>
+    <string name="tentang_paragraf_2">Proyek PBL Program Studi JTD, Politeknik Negeri Malang. Kode sumber terbuka dengan lisensi Apache-2.0 dan dapat dikembangkan lebih lanjut oleh siapa pun.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.wifisense.app.ui.pengaturan
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,12 +33,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wifisense.app.R
 import com.wifisense.app.data.Aturan
 import com.wifisense.app.data.ModeDeteksi
 import com.wifisense.app.ui.UiState
@@ -203,19 +211,61 @@ private fun TombolTes(sedangTes: Boolean, onTes: () -> Unit) {
 
 @Composable
 private fun KartuTentang(versiAplikasi: String) {
+    val uriHandler = LocalUriHandler.current
+    val urlKodeSumber = stringResource(R.string.tentang_url_kode_sumber)
+
     KartuPutih(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Info, contentDescription = null, tint = Warna.BiruIkon)
             Spacer(Modifier.width(8.dp))
-            JudulKartu("Tentang Aplikasi")
+            JudulKartu(stringResource(R.string.tentang_judul))
         }
         Spacer(Modifier.height(8.dp))
-        BarisInfo("Nama", "WiFiSENSE")
+        BarisInfo(
+            stringResource(R.string.tentang_label_nama),
+            stringResource(R.string.tentang_nilai_nama),
+        )
         HorizontalDivider(color = Warna.Garis)
-        BarisInfo("Versi", versiAplikasi)
+        BarisInfo(stringResource(R.string.tentang_label_versi), versiAplikasi)
+        HorizontalDivider(color = Warna.Garis)
+        BarisInfo(
+            stringResource(R.string.tentang_label_lisensi),
+            stringResource(R.string.tentang_nilai_lisensi),
+        )
+        HorizontalDivider(color = Warna.Garis)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.tentang_label_kode_sumber),
+                fontSize = 14.sp,
+                color = Warna.TeksSekunder,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.tentang_teks_kode_sumber),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Warna.Biru,
+                textDecoration = TextDecoration.Underline,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .clickable { uriHandler.openUri(urlKodeSumber) }
+                    .semantics { role = Role.Button },
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Aplikasi pendeteksi jumlah orang di ruangan berbasis Wi-Fi CSI menggunakan ESP32 dan Supabase.",
+            text = stringResource(R.string.tentang_paragraf_1),
+            fontSize = 13.sp,
+            color = Warna.TeksSekunder,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.tentang_paragraf_2),
             fontSize = 13.sp,
             color = Warna.TeksSekunder,
         )
@@ -260,7 +310,7 @@ private fun PreviewPengaturan() {
                 ),
                 hasilTes = "Koneksi berhasil.",
             ),
-            versiAplikasi = "1.0.0",
+            versiAplikasi = "1.1.0",
             onTesKoneksi = {},
             zona = ZoneId.of("Asia/Jakarta"),
         )
@@ -277,7 +327,7 @@ private fun PreviewPengaturanTerputus() {
                 perangkat = UiState.Gagal("Tidak dapat terhubung ke server."),
                 hasilTes = "Koneksi gagal: Tidak dapat terhubung ke server.",
             ),
-            versiAplikasi = "1.0.0",
+            versiAplikasi = "1.1.0",
             onTesKoneksi = {},
         )
     }

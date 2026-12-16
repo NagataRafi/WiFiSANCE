@@ -10,7 +10,7 @@ ESP32 berbasis Wi-Fi CSI, lalu disimpan di Supabase.
   - **Kualitas sinyal**: status tampilan, laju data, dan RSSI. Jika `Offline` atau belum ada data profil, menampilkan pesan `Belum ada data profil sinyal`.
 - **Riwayat**: daftar deteksi per tanggal (default hari ini; bisa juga "Semua"),
   tarik ke bawah untuk refresh.
-- **Pengaturan**: status koneksi, info ESP32, tombol "Tes Koneksi", dan versi aplikasi.
+- **Pengaturan**: status koneksi, info ESP32, tombol "Tes Koneksi", serta kartu Tentang Aplikasi (versi `1.1.0` / `versionCode 2`, lisensi Apache-2.0, tautan kode sumber, dan penafian validasi model).
 
 Aturan:
 - Status ruangan diambil dari kolom `occupied` (`Terisi` / `Ada orang` jika `true`, `Kosong` jika `false`).

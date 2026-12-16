@@ -29,7 +29,7 @@
 | **Skrip Jembatan** | Jembatan Python (`live_bridge.py`) yang membaca aliran serial atau replay CSV, menghitung fitur CSI bersama, menjalankan inferensi biner, dan mengirim hasil ke Supabase. | [`docs/LIVE_BRIDGE.md`](docs/LIVE_BRIDGE.md) |
 | **Model** | Metadata dan pipeline pelatihan lokal `RandomForestClassifier` biner (`pilot-v2-rf-binary-local`) yang masih **belum tervalidasi**. | [`models/README.md`](models/README.md), [`docs/AI_MODEL.md`](docs/AI_MODEL.md) |
 | **Backend** | Tabel `public.deteksi` di Supabase dengan akses baca publik terbatas RLS serta streaming pembaruan melalui Supabase Realtime. | [`mobile/supabase/schema.sql`](mobile/supabase/schema.sql), [`backend/README.md`](backend/README.md) |
-| **Aplikasi** | Aplikasi Android (Kotlin + Jetpack Compose) untuk memantau status ruangan, probabilitas model, heatmap CSI 56×60, dan riwayat deteksi. | [`mobile/README.md`](mobile/README.md) |
+| **Aplikasi** | Aplikasi Android (`v1.1.0`, Kotlin + Jetpack Compose) untuk memantau status ruangan, probabilitas model, heatmap CSI 56×60, dan riwayat deteksi. | [`mobile/README.md`](mobile/README.md) |
 
 ---
 
