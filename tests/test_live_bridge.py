@@ -181,6 +181,208 @@ class TestLiveBridge(unittest.TestCase):
             self.assertEqual(out_buf.getvalue(), "")
             self.assertEqual(err_buf.getvalue(), "")
 
+    def test_06_serial_parse_line_valid_and_invalid(self) -> None:
+        dataset_root = REPO_ROOT / "data" / "dataset_v2"
+        csv_files = list(dataset_root.rglob("csi_data.csv"))
+        if not csv_files:
+            self.skipTest("data/dataset_v2 tidak tersedia")
+        with open(csv_files[0], "r", encoding="utf-8") as f:
+            _header = f.readline()
+            first_data_row = f.readline().strip()
+
+        src = lb.SerialSource(port="COM99", _import_serial=False)
+
+        # Valid line with CRLF
+        parsed = src.parse_line(first_data_row + "\r\n")
+        self.assertIsNotNone(parsed)
+        dev_t_s, rssi, raw_csi = parsed
+        self.assertGreater(dev_t_s, 0.0)
+        self.assertEqual(raw_csi.shape, (128,))
+        self.assertEqual(src.non_data_count, 0)
+
+        # Invalid: text log line
+        self.assertIsNone(src.parse_line("I (2299) wifi_csi: ready\r\n"))
+        # Invalid: META line
+        self.assertIsNone(src.parse_line("META,boot_ms=1000,channel=6\r\n"))
+        # Invalid: wrong column count (truncated)
+        parts = first_data_row.split(",")
+        self.assertIsNone(src.parse_line(",".join(parts[:-1]) + "\r\n"))
+        # Invalid: CSI value > 127
+        bad_high = list(parts)
+        bad_high[10] = "128"
+        self.assertIsNone(src.parse_line(",".join(bad_high) + "\r\n"))
+        # Invalid: CSI value < -128
+        bad_low = list(parts)
+        bad_low[10] = "-129"
+        self.assertIsNone(src.parse_line(",".join(bad_low) + "\r\n"))
+        # Invalid: corrupted non-numeric column
+        bad_corrupt = list(parts)
+        bad_corrupt[2] = "not_a_number"
+        self.assertIsNone(src.parse_line(",".join(bad_corrupt) + "\r\n"))
+        # Invalid: bad MAC address
+        bad_mac = list(parts)
+        bad_mac[7] = "not-a-mac"
+        self.assertIsNone(src.parse_line(",".join(bad_mac) + "\r\n"))
+
+        self.assertEqual(src.non_data_count, 7)
+
+    def test_07_gap_and_offline_silence_logic(self) -> None:
+        class DummyModel:
+            classes_ = np.array([0, 1])
+
+            def predict_proba(self, X: np.ndarray) -> np.ndarray:
+                return np.array([[0.2, 0.8]])
+
+        class RecordingPoster(lb.SupabasePoster):
+            def __init__(self) -> None:
+                super().__init__("", "", dry_run=True)
+                self.sent: list[dict] = []
+
+            def send_with_retry(self, payload: dict) -> tuple[bool, int | None, str]:
+                self.sent.append(payload)
+                return True, 200, "ok"
+
+        fake_now = [100.0]
+        meta = {
+            "window_s": 1.0,
+            "step_s": 1.0,
+            "min_samples": 10,
+            "max_gap_s": 0.5,
+            "active_subcarrier_idx": list(range(4, 32)),
+            "model_version": "test-bin",
+        }
+        poster = RecordingPoster()
+        proc = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster,
+            device_id="esp32-test",
+            mode="live",
+            smooth=1,
+            clock=lambda: fake_now[0],
+        )
+
+        # Feed 25 samples over 1.2 s so 1 valid window is emitted
+        raw_zeros = np.zeros(128, dtype=np.float64)
+        for i in range(25):
+            fake_now[0] = 100.0 + i * 0.05
+            proc.handle_sample(i * 0.05, -70.0, raw_zeros, fake_now[0])
+
+        self.assertEqual(len(poster.sent), 1)
+        self.assertEqual(poster.sent[0]["signal_status"], "ok")
+        self.assertTrue(poster.sent[0]["occupied"])
+
+        last_wall = fake_now[0]
+        # 2.0 s silence -> nothing new
+        fake_now[0] = last_wall + 2.0
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 1)
+
+        # 3.5 s silence -> emits gap with last valid occupied and confidence=None
+        fake_now[0] = last_wall + 3.5
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 2)
+        self.assertEqual(poster.sent[-1]["signal_status"], "gap")
+        self.assertTrue(poster.sent[-1]["occupied"])
+        self.assertIsNone(poster.sent[-1]["confidence"])
+        self.assertIsNone(poster.sent[-1]["jumlah_orang"])
+
+        # 10.5 s silence -> emits offline ONCE
+        fake_now[0] = last_wall + 10.5
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 3)
+        self.assertEqual(poster.sent[-1]["signal_status"], "offline")
+        self.assertIsNone(poster.sent[-1]["confidence"])
+
+        # 15.0 s silence -> stays silent (no second offline)
+        fake_now[0] = last_wall + 15.0
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 3)
+
+    def test_08_device_reboot_clears_buffer_and_continues(self) -> None:
+        class DummyModel:
+            classes_ = np.array([0, 1])
+
+            def predict_proba(self, X: np.ndarray) -> np.ndarray:
+                return np.array([[0.9, 0.1]])
+
+        class RecordingPoster(lb.SupabasePoster):
+            def __init__(self) -> None:
+                super().__init__("", "", dry_run=True)
+                self.sent: list[dict] = []
+
+            def send_with_retry(self, payload: dict) -> tuple[bool, int | None, str]:
+                self.sent.append(payload)
+                return True, 200, "ok"
+
+        meta = {
+            "window_s": 1.0,
+            "step_s": 1.0,
+            "min_samples": 10,
+            "max_gap_s": 0.5,
+            "active_subcarrier_idx": list(range(4, 32)),
+            "model_version": "test-bin",
+        }
+        poster = RecordingPoster()
+        proc = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster,
+            device_id="esp32-test",
+            mode="live",
+            smooth=1,
+        )
+        raw_zeros = np.zeros(128, dtype=np.float64)
+
+        # Before reboot: timestamps 50.0 .. 50.5 s
+        for i in range(11):
+            proc.handle_sample(50.0 + i * 0.05, -72.0, raw_zeros, 200.0 + i * 0.05)
+        self.assertEqual(proc.reboot_count, 0)
+        self.assertEqual(len(proc.buf_t), 11)
+
+        # Reboot: timestamp drops to 0.1 s (drop > 1000 ms)
+        proc.handle_sample(0.10, -72.0, raw_zeros, 201.0)
+        self.assertEqual(proc.reboot_count, 1)
+        self.assertEqual(len(proc.buf_t), 1)
+
+        # Continue after reboot: 25 samples -> valid window emitted cleanly
+        for i in range(1, 25):
+            proc.handle_sample(0.10 + i * 0.05, -72.0, raw_zeros, 201.0 + i * 0.05)
+        self.assertGreaterEqual(len(poster.sent), 1)
+        self.assertEqual(poster.sent[-1]["signal_status"], "ok")
+
+    def test_09_truth_logger_and_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            logger = lb.TruthLogger(truth_occupied=1, truth_note="uji ruangan", log_dir=Path(tmp))
+            logger.record(device_timestamp_s=10.0, p_occ=0.85, occupied=True, signal_status="ok", rate_hz=49.5)
+            logger.record(device_timestamp_s=12.5, p_occ=0.30, occupied=False, signal_status="ok", rate_hz=49.2)
+            logger.record(device_timestamp_s=15.0, p_occ=None, occupied=False, signal_status="gap", rate_hz=0.0)
+            summary = logger.format_summary()
+            log_path = logger.log_path
+            logger.close()
+
+            self.assertEqual(logger.valid_predictions, 2)
+            self.assertEqual(logger.matched, 1)
+            self.assertEqual(logger.mismatched, 1)
+            self.assertIn("Ini ringkasan satu sesi, bukan ukuran akurasi.", summary)
+            self.assertNotIn("%", summary)
+
+            df_log = pd.read_csv(log_path)
+            self.assertEqual(
+                df_log.columns.tolist(),
+                [
+                    "waktu_dinding",
+                    "timestamp_perangkat",
+                    "p_occ",
+                    "occupied",
+                    "signal_status",
+                    "rate_hz",
+                    "truth_occupied",
+                    "truth_note",
+                ],
+            )
+            self.assertEqual(len(df_log), 3)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

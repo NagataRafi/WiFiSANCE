@@ -31,6 +31,7 @@ secrets/
 !data/dataset_manifest.csv
 !data/dataset_v2_manifest.csv
 data/dataset_v2/
+data/live_logs/
 !dataset_csi_20261118_220819.csv
 !data/dataset/**/*.csv
 !data/dataset/**/*.json

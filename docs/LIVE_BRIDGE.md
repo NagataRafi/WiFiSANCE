@@ -51,12 +51,34 @@ Opsi tambahan:
 - `--mode-override`: menimpa kolom `mode` (`replay`, `live`, atau `synthetic`).
 - `--model-dir`: lokasi `model.joblib` dan `model_meta.json` (bawaan `models`).
 
-### 4. Mode Serial
-`--source serial` (dengan `--port` dan `--baud`, bawaan `921600`) mengimpor `pyserial` hanya saat dipilih. Saat ini `SerialSource.parse_line` belum diimplementasikan (`NotImplementedError`) karena format baris serial langsung dari firmware ESP32 belum terdokumentasi di `docs/DATA_FORMAT.md` maupun source firmware di repositori.
+### 4. Mode Serial (ESP32 Receiver)
+
+Periksa port serial yang tersedia terlebih dahulu:
+
+```bash
+python analysis\scripts\live_bridge.py --list-ports
+```
+
+Jalankan pembacaan langsung dari board ESP32 receiver (dengan pencatatan ground-truth opsional ke `data/live_logs/live_YYYYMMDD_HHMMSS.csv`):
+
+```bash
+python analysis\scripts\live_bridge.py --source serial --port COM16 --truth-occupied 0
+```
+
+Opsi tambahan untuk mode serial dan pencatatan truth:
+- `--baud`: baud rate serial (bawaan `921600`).
+- `--reset-on-open`: bawaan mati; jika diaktifkan, memberi satu pulsa RTS saat membuka port.
+- `--truth-occupied` (`0` atau `1`) dan `--truth-note`: mencatat log lokal di `data/live_logs/` dan mencetak ringkasan satu sesi saat dihentikan (`Ctrl+C`). Ringkasan tersebut bukan ukuran akurasi.
+- Mode bawaan untuk `--source serial` adalah `live` (dapat ditimpa dengan `--mode-override`).
+
+**Catatan DTR dan RTS**: Pada board receiver ESP32 yang diuji, membuka port dengan `dtr` dan `rts` aktif bawaan `pyserial` menghasilkan `0 byte`. `SerialSource` secara otomatis mengatur `dtr=False` dan `rts=False` sebelum `open()` tanpa pulsa reset agar data mengalir. Jika koneksi serial terputus, skrip otomatis mencoba menyambung ulang setiap 2 detik. Jika tidak ada baris valid selama 3 detik, skrip mengirim `signal_status: "gap"`; jika 10 detik tanpa data, skrip mengirim `signal_status: "offline"` satu kali lalu diam hingga data kembali.
+
+**Syarat Pengaturan Fisik**: Agar distribusi fitur sebanding dengan data pelatihan, pengaturan fisik perangkat (posisi dan jarak TX–RX, tinggi perangkat, orientasi antena, serta `channel` 6) harus disamakan dengan kondisi saat pengambilan data latih.
 
 ## Keterbatasan
 
 - **Model biner saja**: model saat ini hanya mengklasifikasikan dua kelas (`occupied`: kosong atau ada orang). Kolom `jumlah_orang` selalu dikirim `null`.
 - **Belum tervalidasi lintas hari**: sebagaimana dicatat di `models/model_meta.json`, model pilot v2 belum tervalidasi lintas hari dan data latihnya masih berpotensi dipengaruhi waktu capture. Hasil prediksi masih dalam tahap validasi.
+- **Model dilatih di ruangan lain**: model pilot dilatih dari sesi `data/dataset_v2` pada satu lingkungan ruangan; pemindahan ke ruangan atau tata letak berbeda dapat mengubah pola sinyal CSI secara signifikan.
 - **Latensi sisi laptop saja**: metrik median dan p95 latensi yang dicetak setiap 60 detik hanya mengukur selisih waktu dari sampel terakhir window diterima hingga HTTP POST selesai di laptop, bukan latensi menyeluruh sampai tampilan layar ponsel Android.
-- **Status gap**: jika window tidak memenuhi `min_samples` atau memiliki jeda antar-sampel lebih dari `max_gap_s`, skrip mengirim `signal_status: "gap"` dengan `occupied` terakhir yang valid dan `confidence: null` (tidak mengirim apa pun jika belum ada prediksi valid).
+- **Status gap dan offline**: jika window tidak memenuhi `min_samples` atau jeda melebihi `max_gap_s` (atau 3 detik tanpa data serial), skrip mengirim `signal_status: "gap"` dengan `occupied` terakhir yang valid dan `confidence: null`; setelah 10 detik tanpa data serial, skrip mengirim `signal_status: "offline"` satu kali. Jika belum ada prediksi valid, tidak ada baris yang dikirim.
