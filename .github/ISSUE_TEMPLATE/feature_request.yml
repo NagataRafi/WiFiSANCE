@@ -1,0 +1,38 @@
+name: Permintaan Fitur
+description: Usulkan peningkatan atau fitur baru untuk proyek WiFiSENSE.
+title: "[Fitur]: "
+labels:
+  - enhancement
+body:
+  - type: dropdown
+    id: komponen
+    attributes:
+      label: Komponen
+      options:
+        - firmware
+        - skrip jembatan
+        - model
+        - aplikasi
+        - dokumentasi
+        - data
+    validations:
+      required: true
+  - type: textarea
+    id: masalah
+    attributes:
+      label: Latar belakang / kebutuhan
+      description: Masalah apa yang ingin diselesaikan atau peluang riset apa yang ingin dibuka?
+    validations:
+      required: true
+  - type: textarea
+    id: usulan
+    attributes:
+      label: Solusi yang diusulkan
+      description: Jelaskan rancangan singkat atau perubahan yang diusulkan.
+    validations:
+      required: true
+  - type: textarea
+    id: batasan
+    attributes:
+      label: Dampak & batasan
+      description: Catat dampak terhadap format CSI, perangkat keras, atau kebutuhan validasi.

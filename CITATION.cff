@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Jika Anda menggunakan atau merujuk kode WiFiSENSE, silakan sitasi menggunakan metadata berikut."
+title: "WiFiSENSE"
+type: software
+authors:
+  - name: "WiFiSENSE contributors"
+repository-code: "https://github.com/NagataRafi/WiFiSENSE"
+license: Apache-2.0
+abstract: >-
+  WiFiSENSE is an experimental camera-free room occupancy sensing prototype built
+  around ESP32/ESP32-C6 Wi-Fi Channel State Information (CSI), a Python
+  inference bridge, Supabase storage, and an Android monitoring client. Its
+  current binary occupancy model remains unvalidated across days and rooms, and
+  people-count estimation is not yet available.
+keywords:
+  - wifi-sensing
+  - channel-state-information
+  - esp32
+  - occupancy-detection
