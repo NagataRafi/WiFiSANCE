@@ -57,6 +57,7 @@
 - Prepared Android app release `v1.1.0` (`versionCode = 2`) on `chore/release-1.1.0`: replaced old Pengaturan "Tentang Aplikasi" text with localized `strings.xml` disclaimers, license (`Apache-2.0`), and clickable source link (`LocalUriHandler`), added `.github/workflows/android-release.yml` for draft prerelease debug APK builds on `v*` tags, and updated version notes in `README.md` and `mobile/README.md`.
 - Added centered app logo (`docs/assets/wifisense-logo.svg`, derived from `mobile/app/src/main/res/` launcher icon), title, subtitle, and badge row (Android CI, Apache-2.0 license, and contributions) to the top of `README.md`.
 - Added Android notifications (`POST_NOTIFICATIONS` permission on API 33+, `DeteksiNotificationHelper` with `wifisense_connection` and `wifisense_occupancy` channels, `PelacakNotifikasi` with one-shot connect alert and 15s cooldown occupancy transition alert excluded from initial load and Demo/Synthetic mode, plus `SharedPreferences` toggle in Pengaturan) and bumped app version to `1.2.0` (`versionCode = 3`) in `mobile/app/build.gradle.kts`, `README.md`, and `mobile/README.md`.
+- Added an info button (`Icons.Outlined.Info`) and Material 3 explanation `AlertDialog` ("Cara Membaca Heatmap CSI") on the Detail Ruangan heatmap card using `strings.xml` resources, added ViewModel/string tests in `DetailRuanganViewModelTest.kt`, and bumped app version to `1.2.1` (`versionCode = 4`).
 
 ### Planned
 

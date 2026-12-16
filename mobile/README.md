@@ -6,11 +6,11 @@ ESP32 berbasis Wi-Fi CSI, lalu disimpan di Supabase.
 - **Beranda**: status hunian (realtime), chip `Ruangan Terisi` / `Ruangan Kosong` yang dapat diklik untuk membuka sheet **Detail Ruangan**, kekuatan sinyal, laju data, probabilitas model (`Bukan akurasi`, tampil `-` jika `null`), grafik 7 data terakhir, dan status tampilan `Live` / `Dijeda` / `Offline`.
 - **Detail Ruangan (ModalBottomSheet)**:
   - **Jumlah orang**: menampilkan angka eksperimental dan batang probabilitas `0..3` orang jika tersedia, atau keterangan bahwa model saat ini hanya membedakan ada atau tidaknya orang ketika `jumlah_orang` bernilai `null`.
-  - **Heatmap sinyal CSI**: 56 subcarrier × 60 kolom pembaruan terakhir digambar langsung dengan Compose `Canvas` (lapisan `Amplitudo` dari `profil_amp` dan `Variasi` dari `profil_var`, skala persentil 5–95 dengan palet biru tua → hijau → kuning, kolom tanpa profil berwarna abu-abu). Diperbarui dari aliran Realtime setelah memuat 60 baris awal perangkat.
+  - **Heatmap sinyal CSI**: 56 subcarrier × 60 kolom pembaruan terakhir digambar langsung dengan Compose `Canvas` (lapisan `Amplitudo` dari `profil_amp` dan `Variasi` dari `profil_var`, skala persentil 5–95 dengan palet biru tua → hijau → kuning, kolom tanpa profil berwarna abu-abu), dilengkapi tombol info (`i`) untuk dialog cara membaca heatmap. Diperbarui dari aliran Realtime setelah memuat 60 baris awal perangkat.
   - **Kualitas sinyal**: status tampilan, laju data, dan RSSI. Jika `Offline` atau belum ada data profil, menampilkan pesan `Belum ada data profil sinyal`.
 - **Riwayat**: daftar deteksi per tanggal (default hari ini; bisa juga "Semua"),
   tarik ke bawah untuk refresh.
-- **Pengaturan**: status koneksi, toggle notifikasi Realtime/hunian (bawaan aktif, disimpan di `SharedPreferences`), info ESP32, tombol "Tes Koneksi", serta kartu Tentang Aplikasi (versi `1.2.0` / `versionCode 3`, lisensi Apache-2.0, tautan kode sumber, dan penafian validasi model).
+- **Pengaturan**: status koneksi, toggle notifikasi Realtime/hunian (bawaan aktif, disimpan di `SharedPreferences`), info ESP32, tombol "Tes Koneksi", serta kartu Tentang Aplikasi (versi `1.2.1` / `versionCode 4`, lisensi Apache-2.0, tautan kode sumber, dan penafian validasi model).
 - **Notifikasi**: izin `POST_NOTIFICATIONS` diminta sopan di Android 13+; dua channel (`wifisense_connection` dan `wifisense_occupancy`) mengirim notifikasi sekali saat tersambung ke Realtime serta saat transisi ke ruangan terisi dengan cooldown minimal 15 detik (nonaktif pada Mode Demo/Sintetis dan pemuatan riwayat awal).
 
 Aturan:
