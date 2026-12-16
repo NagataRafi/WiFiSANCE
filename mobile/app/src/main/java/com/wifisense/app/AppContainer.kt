@@ -50,6 +50,9 @@ private class SupabaseBelumDikonfigurasiRepository : DeteksiRepository {
 
     override suspend fun ambilTerbaru(jumlah: Int): List<Deteksi> = throw GagalMemuatException(PESAN_BELUM_KONFIG)
 
+    override suspend fun ambilTerbaruPerangkat(deviceId: String, jumlah: Int): List<Deteksi> =
+        throw GagalMemuatException(PESAN_BELUM_KONFIG)
+
     override suspend fun ambilRiwayat(dari: Instant?, sampai: Instant?, batas: Int): List<Deteksi> =
         throw GagalMemuatException(PESAN_BELUM_KONFIG)
 

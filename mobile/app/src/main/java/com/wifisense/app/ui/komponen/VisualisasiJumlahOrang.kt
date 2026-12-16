@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.MeetingRoom
@@ -75,6 +76,7 @@ fun VisualisasiJumlahOrang(
     terisi: Boolean,
     modifier: Modifier = Modifier,
     dataLama: Boolean = false,
+    onKlikStatusRuangan: (() -> Unit)? = null,
 ) {
     val warnaLatar = if (dataLama) Warna.Garis.copy(alpha = 0.7f) else Warna.BiruMuda.copy(alpha = 0.7f)
 
@@ -132,6 +134,8 @@ fun VisualisasiJumlahOrang(
         ChipStatus(
             teks = "Ruangan ${Aturan.statusRuangan(terisi)}",
             ikon = Icons.Filled.Groups,
+            ikonAkhir = if (onKlikStatusRuangan != null) Icons.AutoMirrored.Filled.KeyboardArrowRight else null,
+            onClick = onKlikStatusRuangan,
         )
     }
 }

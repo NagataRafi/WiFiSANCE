@@ -2,6 +2,7 @@ package com.wifisense.app.ui.komponen
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -151,21 +155,31 @@ fun KartuPutih(
     }
 }
 
-/** Chip status berlatar dapat disesuaikan. */
+/** Chip status berlatar dapat disesuaikan, opsional dapat diklik dengan ikon panah di akhir. */
 @Composable
 fun ChipStatus(
     teks: String,
     modifier: Modifier = Modifier,
     ikon: ImageVector? = null,
+    ikonAkhir: ImageVector? = null,
+    onClick: (() -> Unit)? = null,
     warnaLatar: Color = Warna.BiruMuda,
     warnaTeks: Color = Warna.BiruTua,
     warnaIkon: Color = Warna.BiruIkon,
 ) {
+    val modDasar = modifier
+        .clip(CircleShape)
+        .background(warnaLatar)
+        .let { m ->
+            if (onClick != null) {
+                m.clickable(onClick = onClick).semantics { role = Role.Button }
+            } else {
+                m
+            }
+        }
+        .padding(horizontal = 14.dp, vertical = 6.dp)
     Row(
-        modifier
-            .clip(CircleShape)
-            .background(warnaLatar)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+        modDasar,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (ikon != null) {
@@ -173,6 +187,10 @@ fun ChipStatus(
             Spacer(Modifier.width(6.dp))
         }
         Text(teks, color = warnaTeks, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        if (ikonAkhir != null) {
+            Spacer(Modifier.width(4.dp))
+            Icon(ikonAkhir, contentDescription = null, tint = warnaTeks, modifier = Modifier.size(18.dp))
+        }
     }
 }
 

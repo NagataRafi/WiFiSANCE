@@ -25,10 +25,13 @@ class DemoRepositoryTest {
         assertTrue(
             semua.all {
                 (it.jumlahOrang == null || it.jumlahOrang in 0..3) &&
-                    it.confidence in 0.0..100.0 &&
+                    it.confidence != null &&
+                    it.confidence!! in 0.0..100.0 &&
                     it.rssi != null &&
                     it.rssi in -80..-50 &&
-                    (it.mode == ModeDeteksi.REPLAY || it.mode == ModeDeteksi.SINTETIS)
+                    it.profilAmp?.size == DeteksiDto.PANJANG_PROFIL &&
+                    it.profilVar?.size == DeteksiDto.PANJANG_PROFIL &&
+                    it.mode == ModeDeteksi.SINTETIS
             },
         )
         assertTrue(semua.any { it.jumlahOrang == null })
