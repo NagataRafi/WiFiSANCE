@@ -7,6 +7,8 @@ import com.wifisense.app.data.StatusKoneksiDatabase
 import com.wifisense.app.data.StatusSinyal
 import com.wifisense.app.data.StatusTampilan
 import com.wifisense.app.deteksi
+import com.wifisense.app.notifikasi.NotifikasiDeteksi
+import com.wifisense.app.notifikasi.PreferensiNotifikasiMemori
 import com.wifisense.app.ui.beranda.BerandaViewModel
 import com.wifisense.app.ui.beranda.ModeGrafik
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -203,5 +205,48 @@ class BerandaViewModelTest {
         runCurrent()
         assertEquals(StatusKoneksiDatabase.TERPUTUS, vm.state.value.statusDatabase)
         assertTrue(vm.state.value.online)
+    }
+
+    @Test
+    fun notifikasi_tidakDipicuSaatRiwayatAwalDanMematuhiCooldown() = tes {
+        val log = mutableListOf<String>()
+        val pengirim = object : NotifikasiDeteksi {
+            override fun tampilkanTersambung() { log += "connect" }
+            override fun tampilkanRuanganTerisi() { log += "occupied" }
+        }
+        val repo = RepositoryPalsu(
+            listOf(deteksi(1, "2026-12-16T12:00:00Z", jumlah = null, terisi = false)),
+        ).apply {
+            statusFlow.value = StatusKoneksiDatabase.MENGHUBUNGKAN
+        }
+        sekarang = Instant.parse("2026-12-16T12:00:02Z")
+        val vm = BerandaViewModel(
+            repository = repo,
+            jam = { sekarang },
+            notifikasiDeteksi = pengirim,
+            preferensiNotifikasi = PreferensiNotifikasiMemori(true),
+        ).also { dibuat += it }
+
+        runCurrent()
+        assertTrue(log.isEmpty())
+
+        // Aliran Realtime terhubung -> satu notifikasi tersambung
+        repo.statusFlow.value = StatusKoneksiDatabase.TERHUBUNG
+        runCurrent()
+        assertEquals(listOf("connect"), log)
+
+        // Transisi false -> true pada t=2s -> memicu notifikasi hunian
+        repo.aliran.emit(deteksi(2, "2026-12-16T12:00:02Z", jumlah = null, terisi = true))
+        runCurrent()
+        assertEquals(listOf("connect", "occupied"), log)
+
+        // Fluktuasi cepat dalam < 15 detik -> tidak spam
+        sekarang = sekarang.plusSeconds(5)
+        repo.aliran.emit(deteksi(3, "2026-12-16T12:00:07Z", jumlah = null, terisi = false))
+        runCurrent()
+        sekarang = sekarang.plusSeconds(5)
+        repo.aliran.emit(deteksi(4, "2026-12-16T12:00:12Z", jumlah = null, terisi = true))
+        runCurrent()
+        assertEquals(listOf("connect", "occupied"), log)
     }
 }

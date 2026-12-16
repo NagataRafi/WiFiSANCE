@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Button
@@ -25,6 +26,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +65,12 @@ fun PengaturanScreen(viewModel: PengaturanViewModel, versiAplikasi: String) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Cek koneksi setiap kali layar dibuka.
     LaunchedEffect(Unit) { viewModel.tesKoneksi() }
-    PengaturanKonten(state = state, versiAplikasi = versiAplikasi, onTesKoneksi = viewModel::tesKoneksi)
+    PengaturanKonten(
+        state = state,
+        versiAplikasi = versiAplikasi,
+        onTesKoneksi = viewModel::tesKoneksi,
+        onUbahNotifikasi = viewModel::ubahNotifikasiAktif,
+    )
 }
 
 /** Isi layar Pengaturan tanpa ViewModel (dipakai juga oleh @Preview). */
@@ -72,6 +79,7 @@ fun PengaturanKonten(
     state: PengaturanUiState,
     versiAplikasi: String,
     onTesKoneksi: () -> Unit,
+    onUbahNotifikasi: (Boolean) -> Unit = {},
     zona: ZoneId = ZoneId.systemDefault(),
 ) {
     KerangkaLayar(
@@ -88,6 +96,7 @@ fun PengaturanKonten(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             KartuStatusKoneksi(state.status)
+            KartuNotifikasi(aktif = state.notifikasiAktif, onUbah = onUbahNotifikasi)
             KartuPerangkat(state.perangkat, zona)
             TombolTes(state.sedangTes, onTesKoneksi)
             state.hasilTes?.let {
@@ -132,6 +141,30 @@ private fun KartuStatusKoneksi(status: StatusKoneksi) {
 }
 
 private data class Info4(val ikon: ImageVector, val warna: Color, val judul: String, val keterangan: String)
+
+@Composable
+private fun KartuNotifikasi(aktif: Boolean, onUbah: (Boolean) -> Unit) {
+    KartuPutih(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Notifications, contentDescription = null, tint = Warna.BiruIkon)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                JudulKartu("Notifikasi")
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "Pemberitahuan saat tersambung ke Realtime dan saat status ruangan berubah menjadi terisi.",
+                    fontSize = 12.sp,
+                    color = Warna.TeksSekunder,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Switch(checked = aktif, onCheckedChange = onUbah)
+        }
+    }
+}
 
 @Composable
 private fun KartuPerangkat(perangkat: UiState<InfoPerangkat>, zona: ZoneId) {
@@ -310,7 +343,7 @@ private fun PreviewPengaturan() {
                 ),
                 hasilTes = "Koneksi berhasil.",
             ),
-            versiAplikasi = "1.1.0",
+            versiAplikasi = "1.2.0",
             onTesKoneksi = {},
             zona = ZoneId.of("Asia/Jakarta"),
         )
@@ -327,7 +360,7 @@ private fun PreviewPengaturanTerputus() {
                 perangkat = UiState.Gagal("Tidak dapat terhubung ke server."),
                 hasilTes = "Koneksi gagal: Tidak dapat terhubung ke server.",
             ),
-            versiAplikasi = "1.1.0",
+            versiAplikasi = "1.2.0",
             onTesKoneksi = {},
         )
     }

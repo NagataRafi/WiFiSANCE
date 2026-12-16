@@ -1,5 +1,6 @@
 package com.wifisense.app
 
+import android.content.Context
 import com.wifisense.app.data.AuthRepository
 import com.wifisense.app.data.Deteksi
 import com.wifisense.app.data.DeteksiRepository
@@ -11,6 +12,11 @@ import com.wifisense.app.data.StatusSesi
 import com.wifisense.app.data.SupabaseAuthRepository
 import com.wifisense.app.data.SupabaseClientProvider
 import com.wifisense.app.data.SupabaseRepository
+import com.wifisense.app.notifikasi.DeteksiNotificationHelper
+import com.wifisense.app.notifikasi.NotifikasiDeteksi
+import com.wifisense.app.notifikasi.PreferensiNotifikasi
+import com.wifisense.app.notifikasi.PreferensiNotifikasiMemori
+import com.wifisense.app.notifikasi.SharedPreferencesNotifikasi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -23,6 +29,7 @@ import java.time.Instant
 class AppContainer(
     supabaseUrl: String = BuildConfig.SUPABASE_URL,
     supabaseKey: String = BuildConfig.SUPABASE_PUBLISHABLE_KEY,
+    applicationContext: Context? = null,
 ) {
     private val clientProvider: SupabaseClientProvider? =
         if (SupabaseClientProvider.konfigurasiTersedia(supabaseUrl, supabaseKey)) {
@@ -36,6 +43,12 @@ class AppContainer(
 
     val authRepository: AuthRepository =
         clientProvider?.let(::SupabaseAuthRepository) ?: AuthBelumDikonfigurasiRepository()
+
+    val preferensiNotifikasi: PreferensiNotifikasi =
+        applicationContext?.let(::SharedPreferencesNotifikasi) ?: PreferensiNotifikasiMemori()
+
+    val notifikasiDeteksi: NotifikasiDeteksi? =
+        applicationContext?.let(::DeteksiNotificationHelper)
 
     val versiAplikasi: String = BuildConfig.VERSION_NAME
 }

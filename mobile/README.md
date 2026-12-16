@@ -10,7 +10,8 @@ ESP32 berbasis Wi-Fi CSI, lalu disimpan di Supabase.
   - **Kualitas sinyal**: status tampilan, laju data, dan RSSI. Jika `Offline` atau belum ada data profil, menampilkan pesan `Belum ada data profil sinyal`.
 - **Riwayat**: daftar deteksi per tanggal (default hari ini; bisa juga "Semua"),
   tarik ke bawah untuk refresh.
-- **Pengaturan**: status koneksi, info ESP32, tombol "Tes Koneksi", serta kartu Tentang Aplikasi (versi `1.1.0` / `versionCode 2`, lisensi Apache-2.0, tautan kode sumber, dan penafian validasi model).
+- **Pengaturan**: status koneksi, toggle notifikasi Realtime/hunian (bawaan aktif, disimpan di `SharedPreferences`), info ESP32, tombol "Tes Koneksi", serta kartu Tentang Aplikasi (versi `1.2.0` / `versionCode 3`, lisensi Apache-2.0, tautan kode sumber, dan penafian validasi model).
+- **Notifikasi**: izin `POST_NOTIFICATIONS` diminta sopan di Android 13+; dua channel (`wifisense_connection` dan `wifisense_occupancy`) mengirim notifikasi sekali saat tersambung ke Realtime serta saat transisi ke ruangan terisi dengan cooldown minimal 15 detik (nonaktif pada Mode Demo/Sintetis dan pemuatan riwayat awal).
 
 Aturan:
 - Status ruangan diambil dari kolom `occupied` (`Terisi` / `Ada orang` jika `true`, `Kosong` jika `false`).
@@ -36,6 +37,7 @@ app/src/main/java/com/wifisense/app/
 │   ├── DeteksiRepository.kt # interface repository
 │   ├── SupabaseRepository.kt
 │   └── DemoRepository.kt    # data dummy acak tiap 3 detik
+├── notifikasi/              # DeteksiNotificationHelper, PelacakNotifikasi, PreferensiNotifikasi
 └── ui/
     ├── UiState.kt           # Memuat / Berhasil / Kosong / Gagal
     ├── theme/Theme.kt

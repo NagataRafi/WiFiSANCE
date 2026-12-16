@@ -7,6 +7,10 @@ import com.wifisense.app.data.Deteksi
 import com.wifisense.app.data.DeteksiRepository
 import com.wifisense.app.data.StatusKoneksiDatabase
 import com.wifisense.app.data.StatusTampilan
+import com.wifisense.app.notifikasi.NotifikasiDeteksi
+import com.wifisense.app.notifikasi.PelacakNotifikasi
+import com.wifisense.app.notifikasi.PreferensiNotifikasi
+import com.wifisense.app.notifikasi.PreferensiNotifikasiMemori
 import com.wifisense.app.ui.UiState
 import com.wifisense.app.ui.pesanUntukPengguna
 import kotlinx.coroutines.CancellationException
@@ -54,10 +58,19 @@ class BerandaViewModel(
     private val jam: () -> Instant = Instant::now,
     private val intervalCekOnlineMs: Long = 1_000L,
     private val jedaCobaLagiMs: Long = 5_000L,
+    notifikasiDeteksi: NotifikasiDeteksi? = null,
+    private val preferensiNotifikasi: PreferensiNotifikasi = PreferensiNotifikasiMemori(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BerandaUiState())
     val state: StateFlow<BerandaUiState> = _state.asStateFlow()
+
+    private val pelacakNotifikasi = PelacakNotifikasi(
+        pengirim = notifikasiDeteksi,
+        notifikasiAktif = { preferensiNotifikasi.aktif.value },
+        modeDemo = { repository.modeDemo },
+        jam = jam,
+    )
 
     /** Data terbaru di depan, maksimal [JUMLAH_GRAFIK]. */
     private var dataTerakhir: List<Deteksi> = emptyList()
@@ -73,6 +86,7 @@ class BerandaViewModel(
                         pesanKoneksiDatabase = if (statusDb == StatusKoneksiDatabase.TERHUBUNG) null else stateLama.pesanKoneksiDatabase,
                     )
                 }
+                pelacakNotifikasi.perbaruiStatusKoneksi(statusDb)
             }
         }
         viewModelScope.launch {
@@ -93,6 +107,7 @@ class BerandaViewModel(
     fun nonaktifkanRealtime() {
         jobData?.cancel()
         jobData = null
+        pelacakNotifikasi.hentikanRealtime()
     }
 
     /** Dipanggil dari tombol "Coba Lagi". */
@@ -115,6 +130,7 @@ class BerandaViewModel(
                 try {
                     _state.update { it.copy(statusDatabase = StatusKoneksiDatabase.MENGHUBUNGKAN) }
                     dataTerakhir = repository.ambilTerbaru(JUMLAH_GRAFIK).sortedByDescending { it.createdAt }
+                    pelacakNotifikasi.catatRiwayatAwal(dataTerakhir.firstOrNull())
                     _state.update {
                         it.copy(
                             statusDatabase = StatusKoneksiDatabase.TERHUBUNG,
@@ -122,10 +138,13 @@ class BerandaViewModel(
                         )
                     }
                     tampilkan()
+                    pelacakNotifikasi.mulaiRealtime(StatusKoneksiDatabase.MENGHUBUNGKAN)
                     repository.aliranBaru().collect { tambah(it) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    pelacakNotifikasi.hentikanRealtime()
+                    pelacakNotifikasi.perbaruiStatusKoneksi(StatusKoneksiDatabase.TERPUTUS)
                     val pesan = e.pesanUntukPengguna()
                     _state.update {
                         it.copy(
@@ -141,11 +160,16 @@ class BerandaViewModel(
     }
 
     private fun tambah(baru: Deteksi) {
+        pelacakNotifikasi.perbaruiStatusKoneksi(_state.value.statusDatabase)
+        val sudahAda = dataTerakhir.any { it.id == baru.id }
         dataTerakhir = (listOf(baru) + dataTerakhir)
             .distinctBy { it.id }
             .sortedByDescending { it.createdAt }
             .take(JUMLAH_GRAFIK)
         tampilkan()
+        if (!sudahAda) {
+            pelacakNotifikasi.prosesDeteksiRealtime(baru)
+        }
     }
 
     private fun tampilkan() {
