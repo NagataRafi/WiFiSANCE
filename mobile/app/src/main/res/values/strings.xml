@@ -12,4 +12,15 @@
     <string name="tentang_url_kode_sumber">https://github.com/NagataRafi/WiFiSANCE</string>
     <string name="tentang_paragraf_1">Prototipe pemantau hunian ruangan tanpa kamera berbasis Wi-Fi CSI dengan ESP32 dan Supabase. Saat ini aplikasi menampilkan perkiraan ada atau tidaknya orang beserta data sinyal. Model masih dalam tahap validasi dan akurasinya belum teruji, sehingga hasilnya belum dapat dijadikan dasar keputusan.</string>
     <string name="tentang_paragraf_2">Proyek PBL Program Studi JTD, Politeknik Negeri Malang. Kode sumber terbuka dengan lisensi Apache-2.0 dan dapat dikembangkan lebih lanjut oleh siapa pun.</string>
+    <string name="heatmap_info_content_description">Informasi cara membaca heatmap sinyal CSI</string>
+    <string name="heatmap_info_dialog_judul">Cara Membaca Heatmap CSI</string>
+    <string name="heatmap_info_tombol_tutup">Mengerti</string>
+    <string name="heatmap_info_label_data">Data yang Dihitung</string>
+    <string name="heatmap_info_isi_data">Setiap kolom mewakili jendela waktu 2,5 detik dari 56 subcarrier Wi-Fi (total 60 kolom atau sekitar 150 detik terakhir).</string>
+    <string name="heatmap_info_label_amplitudo">Lapisan Amplitudo</string>
+    <string name="heatmap_info_isi_amplitudo">Rata-rata (mean) kekuatan sinyal relatif per subcarrier dalam jendela waktu tersebut.</string>
+    <string name="heatmap_info_label_variasi">Lapisan Variasi</string>
+    <string name="heatmap_info_isi_variasi">Simpangan baku (standard deviation) naik-turunnya amplitudo sinyal. Nilai meningkat tajam (warna kuning) saat ada pergerakan fisik di jalur sinyal, dan tetap rendah (biru tua) saat ruangan tenang.</string>
+    <string name="heatmap_info_label_skala">Skala Warna &amp; Celah</string>
+    <string name="heatmap_info_isi_skala">Batas minimum dan maksimum diambil dari persentil ke-5 hingga ke-95 data di layar agar kontras tetap terbaca. Garis vertikal abu-abu menandakan jeda singkat pengiriman data (window gap).</string>
 </resources>

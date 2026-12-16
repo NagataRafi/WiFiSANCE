@@ -142,6 +142,8 @@ fun BerandaScreen(
         DetailRuanganSheet(
             state = detailState,
             onPilihLapisan = detailViewModel::pilihLapisan,
+            onBukaInfoHeatmap = detailViewModel::bukaInfoHeatmap,
+            onTutupInfoHeatmap = detailViewModel::tutupInfoHeatmap,
             onTutup = {
                 tampilkanDetail = false
                 detailViewModel.tutup()

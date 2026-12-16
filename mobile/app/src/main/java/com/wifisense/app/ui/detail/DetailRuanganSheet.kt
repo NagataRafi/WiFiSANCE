@@ -17,25 +17,31 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.SignalCellularAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wifisense.app.R
 import com.wifisense.app.data.Aturan
 import com.wifisense.app.data.Deteksi
 import com.wifisense.app.data.ModeDeteksi
@@ -53,6 +59,8 @@ import java.util.Locale
 fun DetailRuanganSheet(
     state: DetailRuanganUiState,
     onPilihLapisan: (LapisanHeatmap) -> Unit,
+    onBukaInfoHeatmap: () -> Unit = {},
+    onTutupInfoHeatmap: () -> Unit = {},
     onTutup: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -64,6 +72,8 @@ fun DetailRuanganSheet(
         DetailRuanganKonten(
             state = state,
             onPilihLapisan = onPilihLapisan,
+            onBukaInfoHeatmap = onBukaInfoHeatmap,
+            onTutupInfoHeatmap = onTutupInfoHeatmap,
         )
     }
 }
@@ -72,6 +82,8 @@ fun DetailRuanganSheet(
 fun DetailRuanganKonten(
     state: DetailRuanganUiState,
     onPilihLapisan: (LapisanHeatmap) -> Unit,
+    onBukaInfoHeatmap: () -> Unit = {},
+    onTutupInfoHeatmap: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -94,9 +106,14 @@ fun DetailRuanganKonten(
         BagianHeatmapCsi(
             state = state,
             onPilihLapisan = onPilihLapisan,
+            onBukaInfoHeatmap = onBukaInfoHeatmap,
         )
 
         BagianKualitasSinyal(state = state)
+    }
+
+    if (state.tampilkanInfoHeatmap) {
+        DialogInfoHeatmapCsi(onTutup = onTutupInfoHeatmap)
     }
 }
 
@@ -216,14 +233,32 @@ private fun BarisPeluangJumlah(kelas: Int, peluang: Double) {
 private fun BagianHeatmapCsi(
     state: DetailRuanganUiState,
     onPilihLapisan: (LapisanHeatmap) -> Unit,
+    onBukaInfoHeatmap: () -> Unit,
 ) {
     KartuPutih(Modifier.fillMaxWidth()) {
-        Text(
-            text = "Heatmap sinyal CSI",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Warna.TeksUtama,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Heatmap sinyal CSI",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Warna.TeksUtama,
+            )
+            IconButton(
+                onClick = onBukaInfoHeatmap,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.heatmap_info_content_description),
+                    tint = Warna.BiruIkon,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
         Spacer(Modifier.height(10.dp))
 
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -280,6 +315,66 @@ private fun BagianHeatmapCsi(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DialogInfoHeatmapCsi(onTutup: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onTutup,
+        title = {
+            Text(
+                text = stringResource(R.string.heatmap_info_dialog_judul),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Warna.TeksUtama,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BagianPenjelasanHeatmap(
+                    judul = stringResource(R.string.heatmap_info_label_data),
+                    isi = stringResource(R.string.heatmap_info_isi_data),
+                )
+                BagianPenjelasanHeatmap(
+                    judul = stringResource(R.string.heatmap_info_label_amplitudo),
+                    isi = stringResource(R.string.heatmap_info_isi_amplitudo),
+                )
+                BagianPenjelasanHeatmap(
+                    judul = stringResource(R.string.heatmap_info_label_variasi),
+                    isi = stringResource(R.string.heatmap_info_isi_variasi),
+                )
+                BagianPenjelasanHeatmap(
+                    judul = stringResource(R.string.heatmap_info_label_skala),
+                    isi = stringResource(R.string.heatmap_info_isi_skala),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onTutup) {
+                Text(stringResource(R.string.heatmap_info_tombol_tutup))
+            }
+        },
+    )
+}
+
+@Composable
+private fun BagianPenjelasanHeatmap(judul: String, isi: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = judul,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Warna.TeksUtama,
+        )
+        Text(
+            text = isi,
+            fontSize = 13.sp,
+            color = Warna.TeksSekunder,
+        )
     }
 }
 

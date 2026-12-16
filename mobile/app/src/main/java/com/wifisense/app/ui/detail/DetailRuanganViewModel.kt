@@ -26,6 +26,7 @@ data class DetailRuanganUiState(
     /** Maksimal 60 kolom terbaru, urut dari terlama ke terbaru (kiri ke kanan). */
     val bufferKolom: List<Deteksi> = emptyList(),
     val lapisan: LapisanHeatmap = LapisanHeatmap.AMPLITUDO,
+    val tampilkanInfoHeatmap: Boolean = false,
 ) {
     val judulJumlahOrang: String
         get() = if (terbaru?.jumlahOrang != null) {
@@ -118,10 +119,19 @@ class DetailRuanganViewModel(
         jobMuat = null
         jobCekOnline?.cancel()
         jobCekOnline = null
+        _state.update { it.copy(tampilkanInfoHeatmap = false) }
     }
 
     fun pilihLapisan(lapisan: LapisanHeatmap) {
         _state.update { it.copy(lapisan = lapisan) }
+    }
+
+    fun bukaInfoHeatmap() {
+        _state.update { it.copy(tampilkanInfoHeatmap = true) }
+    }
+
+    fun tutupInfoHeatmap() {
+        _state.update { it.copy(tampilkanInfoHeatmap = false) }
     }
 
     internal fun terapkanBufferAwal(daftar: List<Deteksi>, deteksiAwal: Deteksi? = null) {

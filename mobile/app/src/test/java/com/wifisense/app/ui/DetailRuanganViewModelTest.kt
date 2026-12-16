@@ -19,7 +19,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import java.time.Instant
+import javax.xml.parsers.DocumentBuilderFactory
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetailRuanganViewModelTest {
@@ -164,5 +166,57 @@ class DetailRuanganViewModelTest {
         assertEquals(StatusTampilan.LIVE, vmNoProf.state.value.statusTampilan)
         assertFalse(vmNoProf.state.value.adaProfilUntukHeatmap)
         vmNoProf.tutup()
+    }
+
+    @Test
+    fun infoHeatmap_dapatDibukaDanDitutupKembali() = tes {
+        val profil = List(56) { 10.0 }
+        val awal = deteksi(1, "2026-12-16T12:00:00Z", jumlah = null, terisi = true, profilAmp = profil)
+        val vm = buatVm(RepositoryPalsu(listOf(awal)))
+        vm.buka("esp32-test", awal)
+        runCurrent()
+
+        assertFalse(vm.state.value.tampilkanInfoHeatmap)
+
+        vm.bukaInfoHeatmap()
+        assertTrue(vm.state.value.tampilkanInfoHeatmap)
+
+        vm.tutupInfoHeatmap()
+        assertFalse(vm.state.value.tampilkanInfoHeatmap)
+
+        // Jika sheet ditutup saat dialog terbuka, state dialog ikut direset
+        vm.bukaInfoHeatmap()
+        assertTrue(vm.state.value.tampilkanInfoHeatmap)
+        vm.tutup()
+        assertFalse(vm.state.value.tampilkanInfoHeatmap)
+    }
+
+    @Test
+    fun resourceStringsDialogHeatmap_memuatTeksPenjelasanLengkap() {
+        val kandidat = listOf(
+            File("src/main/res/values/strings.xml"),
+            File("app/src/main/res/values/strings.xml"),
+        ).first { it.isFile }
+
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(kandidat)
+        val nodes = doc.getElementsByTagName("string")
+        val map = HashMap<String, String>()
+        for (i in 0 until nodes.length) {
+            val el = nodes.item(i)
+            val nama = el.attributes.getNamedItem("name").nodeValue
+            map[nama] = el.textContent
+        }
+
+        assertEquals("Informasi cara membaca heatmap sinyal CSI", map["heatmap_info_content_description"])
+        assertEquals("Cara Membaca Heatmap CSI", map["heatmap_info_dialog_judul"])
+        assertEquals("Mengerti", map["heatmap_info_tombol_tutup"])
+        assertEquals("Data yang Dihitung", map["heatmap_info_label_data"])
+        assertTrue(map["heatmap_info_isi_data"]?.contains("2,5 detik") == true)
+        assertEquals("Lapisan Amplitudo", map["heatmap_info_label_amplitudo"])
+        assertTrue(map["heatmap_info_isi_amplitudo"]?.contains("mean") == true)
+        assertEquals("Lapisan Variasi", map["heatmap_info_label_variasi"])
+        assertTrue(map["heatmap_info_isi_variasi"]?.contains("Simpangan baku") == true)
+        assertEquals("Skala Warna & Celah", map["heatmap_info_label_skala"])
+        assertTrue(map["heatmap_info_isi_skala"]?.contains("persentil ke-5 hingga ke-95") == true)
     }
 }
