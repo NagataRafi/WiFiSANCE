@@ -26,12 +26,15 @@ EXPECTED_PAYLOAD_KEYS = {
     "device_id",
     "occupied",
     "jumlah_orang",
+    "prob_jumlah",
     "confidence",
     "rssi",
     "rate_hz",
     "signal_status",
     "model_version",
     "mode",
+    "profil_amp",
+    "profil_var",
 }
 
 
@@ -139,6 +142,7 @@ class TestLiveBridge(unittest.TestCase):
         )
         self.assertEqual(set(ok_payload.keys()), EXPECTED_PAYLOAD_KEYS)
         self.assertIsNone(ok_payload["jumlah_orang"])
+        self.assertIsNone(ok_payload["prob_jumlah"])
         self.assertGreaterEqual(ok_payload["confidence"], 0.0)
         self.assertLessEqual(ok_payload["confidence"], 100.0)
         self.assertIn(ok_payload["signal_status"], ("ok", "gap"))
@@ -153,10 +157,15 @@ class TestLiveBridge(unittest.TestCase):
             signal_status="gap",
             model_version="pilot-v2-rf-binary",
             mode="live",
+            profil_amp=[10.0, 20.0],
+            profil_var=[1.0, 2.0],
         )
         self.assertEqual(set(gap_payload.keys()), EXPECTED_PAYLOAD_KEYS)
         self.assertIsNone(gap_payload["jumlah_orang"])
+        self.assertIsNone(gap_payload["prob_jumlah"])
         self.assertIsNone(gap_payload["confidence"])
+        self.assertIsNone(gap_payload["profil_amp"])
+        self.assertIsNone(gap_payload["profil_var"])
         self.assertEqual(gap_payload["signal_status"], "gap")
 
     def test_05_env_parser_never_prints_values(self) -> None:
@@ -180,6 +189,310 @@ class TestLiveBridge(unittest.TestCase):
             self.assertNotIn(dummy_secret, err_buf.getvalue())
             self.assertEqual(out_buf.getvalue(), "")
             self.assertEqual(err_buf.getvalue(), "")
+
+    def test_06_serial_parse_line_valid_and_invalid(self) -> None:
+        dataset_root = REPO_ROOT / "data" / "dataset_v2"
+        csv_files = list(dataset_root.rglob("csi_data.csv"))
+        if not csv_files:
+            self.skipTest("data/dataset_v2 tidak tersedia")
+        with open(csv_files[0], "r", encoding="utf-8") as f:
+            _header = f.readline()
+            first_data_row = f.readline().strip()
+
+        src = lb.SerialSource(port="COM99", _import_serial=False)
+
+        # Valid line with CRLF
+        parsed = src.parse_line(first_data_row + "\r\n")
+        self.assertIsNotNone(parsed)
+        dev_t_s, rssi, raw_csi = parsed
+        self.assertGreater(dev_t_s, 0.0)
+        self.assertEqual(raw_csi.shape, (128,))
+        self.assertEqual(src.non_data_count, 0)
+
+        # Invalid: text log line
+        self.assertIsNone(src.parse_line("I (2299) wifi_csi: ready\r\n"))
+        # Invalid: META line
+        self.assertIsNone(src.parse_line("META,boot_ms=1000,channel=6\r\n"))
+        # Invalid: wrong column count (truncated)
+        parts = first_data_row.split(",")
+        self.assertIsNone(src.parse_line(",".join(parts[:-1]) + "\r\n"))
+        # Invalid: CSI value > 127
+        bad_high = list(parts)
+        bad_high[10] = "128"
+        self.assertIsNone(src.parse_line(",".join(bad_high) + "\r\n"))
+        # Invalid: CSI value < -128
+        bad_low = list(parts)
+        bad_low[10] = "-129"
+        self.assertIsNone(src.parse_line(",".join(bad_low) + "\r\n"))
+        # Invalid: corrupted non-numeric column
+        bad_corrupt = list(parts)
+        bad_corrupt[2] = "not_a_number"
+        self.assertIsNone(src.parse_line(",".join(bad_corrupt) + "\r\n"))
+        # Invalid: bad MAC address
+        bad_mac = list(parts)
+        bad_mac[7] = "not-a-mac"
+        self.assertIsNone(src.parse_line(",".join(bad_mac) + "\r\n"))
+
+        self.assertEqual(src.non_data_count, 7)
+
+    def test_07_gap_and_offline_silence_logic(self) -> None:
+        class DummyModel:
+            classes_ = np.array([0, 1])
+
+            def predict_proba(self, X: np.ndarray) -> np.ndarray:
+                return np.array([[0.2, 0.8]])
+
+        class RecordingPoster(lb.SupabasePoster):
+            def __init__(self) -> None:
+                super().__init__("", "", dry_run=True)
+                self.sent: list[dict] = []
+
+            def send_with_retry(self, payload: dict) -> tuple[bool, int | None, str]:
+                self.sent.append(payload)
+                return True, 200, "ok"
+
+        fake_now = [100.0]
+        meta = {
+            "window_s": 1.0,
+            "step_s": 1.0,
+            "min_samples": 10,
+            "max_gap_s": 0.5,
+            "active_subcarrier_idx": list(range(4, 32)),
+            "model_version": "test-bin",
+        }
+        poster = RecordingPoster()
+        proc = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster,
+            device_id="esp32-test",
+            mode="live",
+            smooth=1,
+            clock=lambda: fake_now[0],
+        )
+
+        # Feed 25 samples over 1.2 s so 1 valid window is emitted
+        raw_zeros = np.zeros(128, dtype=np.float64)
+        for i in range(25):
+            fake_now[0] = 100.0 + i * 0.05
+            proc.handle_sample(i * 0.05, -70.0, raw_zeros, fake_now[0])
+
+        self.assertEqual(len(poster.sent), 1)
+        self.assertEqual(poster.sent[0]["signal_status"], "ok")
+        self.assertTrue(poster.sent[0]["occupied"])
+
+        last_wall = fake_now[0]
+        # 2.0 s silence -> nothing new
+        fake_now[0] = last_wall + 2.0
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 1)
+
+        # 3.5 s silence -> emits gap with last valid occupied and confidence=None
+        fake_now[0] = last_wall + 3.5
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 2)
+        self.assertEqual(poster.sent[-1]["signal_status"], "gap")
+        self.assertTrue(poster.sent[-1]["occupied"])
+        self.assertIsNone(poster.sent[-1]["confidence"])
+        self.assertIsNone(poster.sent[-1]["jumlah_orang"])
+
+        # 10.5 s silence -> emits offline ONCE
+        fake_now[0] = last_wall + 10.5
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 3)
+        self.assertEqual(poster.sent[-1]["signal_status"], "offline")
+        self.assertIsNone(poster.sent[-1]["confidence"])
+
+        # 15.0 s silence -> stays silent (no second offline)
+        fake_now[0] = last_wall + 15.0
+        proc.handle_idle(fake_now[0])
+        self.assertEqual(len(poster.sent), 3)
+
+    def test_08_device_reboot_clears_buffer_and_continues(self) -> None:
+        class DummyModel:
+            classes_ = np.array([0, 1])
+
+            def predict_proba(self, X: np.ndarray) -> np.ndarray:
+                return np.array([[0.9, 0.1]])
+
+        class RecordingPoster(lb.SupabasePoster):
+            def __init__(self) -> None:
+                super().__init__("", "", dry_run=True)
+                self.sent: list[dict] = []
+
+            def send_with_retry(self, payload: dict) -> tuple[bool, int | None, str]:
+                self.sent.append(payload)
+                return True, 200, "ok"
+
+        meta = {
+            "window_s": 1.0,
+            "step_s": 1.0,
+            "min_samples": 10,
+            "max_gap_s": 0.5,
+            "active_subcarrier_idx": list(range(4, 32)),
+            "model_version": "test-bin",
+        }
+        poster = RecordingPoster()
+        proc = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster,
+            device_id="esp32-test",
+            mode="live",
+            smooth=1,
+        )
+        raw_zeros = np.zeros(128, dtype=np.float64)
+
+        # Before reboot: timestamps 50.0 .. 50.5 s
+        for i in range(11):
+            proc.handle_sample(50.0 + i * 0.05, -72.0, raw_zeros, 200.0 + i * 0.05)
+        self.assertEqual(proc.reboot_count, 0)
+        self.assertEqual(len(proc.buf_t), 11)
+
+        # Reboot: timestamp drops to 0.1 s (drop > 1000 ms)
+        proc.handle_sample(0.10, -72.0, raw_zeros, 201.0)
+        self.assertEqual(proc.reboot_count, 1)
+        self.assertEqual(len(proc.buf_t), 1)
+
+        # Continue after reboot: 25 samples -> valid window emitted cleanly
+        for i in range(1, 25):
+            proc.handle_sample(0.10 + i * 0.05, -72.0, raw_zeros, 201.0 + i * 0.05)
+        self.assertGreaterEqual(len(poster.sent), 1)
+        self.assertEqual(poster.sent[-1]["signal_status"], "ok")
+
+    def test_09_truth_logger_and_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            logger = lb.TruthLogger(truth_occupied=1, truth_note="uji ruangan", log_dir=Path(tmp))
+            logger.record(device_timestamp_s=10.0, p_occ=0.85, occupied=True, signal_status="ok", rate_hz=49.5)
+            logger.record(device_timestamp_s=12.5, p_occ=0.30, occupied=False, signal_status="ok", rate_hz=49.2)
+            logger.record(device_timestamp_s=15.0, p_occ=None, occupied=False, signal_status="gap", rate_hz=0.0)
+            summary = logger.format_summary()
+            log_path = logger.log_path
+            logger.close()
+
+            self.assertEqual(logger.valid_predictions, 2)
+            self.assertEqual(logger.matched, 1)
+            self.assertEqual(logger.mismatched, 1)
+            self.assertIn("Ini ringkasan satu sesi, bukan ukuran akurasi.", summary)
+            self.assertNotIn("%", summary)
+
+            df_log = pd.read_csv(log_path)
+            self.assertEqual(
+                df_log.columns.tolist(),
+                [
+                    "waktu_dinding",
+                    "timestamp_perangkat",
+                    "p_occ",
+                    "occupied",
+                    "signal_status",
+                    "rate_hz",
+                    "truth_occupied",
+                    "truth_note",
+                ],
+            )
+            self.assertEqual(len(df_log), 3)
+
+    def test_10_subcarrier_profiles_rounding_nonfinite_gap_and_no_profile(self) -> None:
+        # 1. Profile length and rounding from window_features output
+        n_active = 56
+        means = np.linspace(10.1234, 25.6789, n_active)
+        stds = np.linspace(1.2345, 3.4567, n_active)
+        iqrs = np.zeros(n_active)
+        feat = np.concatenate([means, stds, iqrs])
+
+        p_amp, p_var = lb.extract_subcarrier_profiles(feat, n_active)
+        self.assertIsNotNone(p_amp)
+        self.assertIsNotNone(p_var)
+        self.assertEqual(len(p_amp), n_active)
+        self.assertEqual(len(p_var), n_active)
+        self.assertEqual(p_amp, [round(float(x), 1) for x in means])
+        self.assertEqual(p_var, [round(float(x), 2) for x in stds])
+
+        # 2. Non-finite values yield None for both profil_amp and profil_var
+        feat_nan = feat.copy()
+        feat_nan[5] = np.nan
+        self.assertEqual(lb.extract_subcarrier_profiles(feat_nan, n_active), (None, None))
+
+        feat_inf = feat.copy()
+        feat_inf[n_active + 3] = np.inf
+        self.assertEqual(lb.extract_subcarrier_profiles(feat_inf, n_active), (None, None))
+
+        # 3. End-to-end BridgeProcessor: ok vs gap vs --no-profile
+        class DummyModel:
+            classes_ = np.array([0, 1])
+
+            def predict_proba(self, X: np.ndarray) -> np.ndarray:
+                return np.array([[0.3, 0.7]])
+
+        class RecordingPoster(lb.SupabasePoster):
+            def __init__(self) -> None:
+                super().__init__("", "", dry_run=True)
+                self.sent: list[dict] = []
+
+            def send_with_retry(self, payload: dict) -> tuple[bool, int | None, str]:
+                self.sent.append(payload)
+                return True, 200, "ok"
+
+        active_idx = list(range(4, 32)) + list(range(33, 61))  # 56 active subcarriers
+        meta = {
+            "window_s": 1.0,
+            "step_s": 1.0,
+            "min_samples": 10,
+            "max_gap_s": 0.5,
+            "active_subcarrier_idx": active_idx,
+            "model_version": "test-bin",
+        }
+        raw_sample = np.full(128, 12.0, dtype=np.float64)
+
+        # With profiles enabled (default)
+        poster_on = RecordingPoster()
+        proc_on = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster_on,
+            device_id="esp32-test",
+            mode="replay",
+            smooth=1,
+            include_profile=True,
+        )
+        for i in range(25):
+            proc_on.handle_sample(i * 0.05, -70.0, raw_sample, 100.0 + i * 0.05)
+        self.assertEqual(len(poster_on.sent), 1)
+        ok_row = poster_on.sent[0]
+        self.assertEqual(ok_row["signal_status"], "ok")
+        self.assertIsNone(ok_row["prob_jumlah"])
+        self.assertEqual(len(ok_row["profil_amp"]), len(active_idx))
+        self.assertEqual(len(ok_row["profil_var"]), len(active_idx))
+
+        # Trigger gap (next step has < min_samples) -> profil_amp and profil_var must be None
+        proc_on.handle_sample(2.5, -70.0, raw_sample, 102.5)
+        self.assertGreaterEqual(len(poster_on.sent), 2)
+        gap_row = poster_on.sent[-1]
+        self.assertEqual(gap_row["signal_status"], "gap")
+        self.assertIsNone(gap_row["profil_amp"])
+        self.assertIsNone(gap_row["profil_var"])
+        self.assertIsNone(gap_row["prob_jumlah"])
+
+        # With --no-profile (include_profile=False) -> profiles not sent
+        args_no_prof = lb.parse_args(["--source", "replay", "--no-profile"])
+        self.assertTrue(args_no_prof.no_profile)
+        poster_off = RecordingPoster()
+        proc_off = lb.BridgeProcessor(
+            model=DummyModel(),
+            meta=meta,
+            poster=poster_off,
+            device_id="esp32-test",
+            mode="replay",
+            smooth=1,
+            include_profile=not args_no_prof.no_profile,
+        )
+        for i in range(25):
+            proc_off.handle_sample(i * 0.05, -70.0, raw_sample, 100.0 + i * 0.05)
+        self.assertEqual(len(poster_off.sent), 1)
+        no_prof_row = poster_off.sent[0]
+        self.assertNotIn("profil_amp", no_prof_row)
+        self.assertNotIn("profil_var", no_prof_row)
+        self.assertIsNone(no_prof_row["prob_jumlah"])
 
 
 if __name__ == "__main__":
