@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 14 84 84" width="256" height="256" role="img" aria-label="Logo WiFiSENSE">
+  <rect x="12" y="14" width="84" height="84" rx="20" fill="#1A4FC4" />
+  <path fill="none" stroke="#90CAF9" stroke-width="4" stroke-linecap="round" d="M34,40 Q54,24 74,40" />
+  <path fill="none" stroke="#BBDEFB" stroke-width="4" stroke-linecap="round" d="M41,45 Q54,35 67,45" />
+  <path fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" d="M54,52 L38,64 L38,80 L70,80 L70,64 Z" />
+  <path fill="#FFFFFF" d="M54,66 m-4,0 a4,4 0,1 1,8 0 a4,4 0,1 1,-8 0 M46,78 Q46,71 54,71 Q62,71 62,78 Z" />
+</svg>

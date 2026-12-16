@@ -1,7 +1,13 @@
-# WiFiSENSE
-
-[![Android CI](https://github.com/NagataRafi/WiFiSENSE/actions/workflows/android-ci.yml/badge.svg)](https://github.com/NagataRafi/WiFiSENSE/actions/workflows/android-ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+<div align="center">
+  <img src="docs/assets/wifisense-logo.svg" alt="Logo WiFiSENSE" width="130" />
+  <h1>WiFiSENSE</h1>
+  <p>Prototipe pemantau hunian ruangan tanpa kamera berbasis Wi-Fi CSI (ESP32, Python, Supabase, dan Android)</p>
+  <p align="center">
+    <a href="https://github.com/NagataRafi/WiFiSENSE/actions/workflows/android-ci.yml"><img src="https://github.com/NagataRafi/WiFiSENSE/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0" /></a>
+    <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Contributions-welcome-brightgreen.svg" alt="Contributions welcome" /></a>
+  </p>
+</div>
 
 **Indonesia:** WiFiSENSE adalah prototipe sistem pendeteksi hunian ruangan tanpa kamera berbasis *Wi-Fi Channel State Information* (CSI) yang memadukan `ESP32-C6` sebagai penerima (RX) dan `ESP32` sebagai pemancar (TX), pipeline inferensi Python (`scikit-learn`), backend penyimpanan dan Realtime Supabase, serta aplikasi pemantau Android (Jetpack Compose).
 
